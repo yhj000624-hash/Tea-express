@@ -1,4 +1,3 @@
-
 import asyncio
 
 from main_orchestrator import run_pipeline
@@ -10,6 +9,16 @@ CALL_ORDER = []
 async def fake_runner(agent, input_data, stage_name):
     CALL_ORDER.append(stage_name)
 
+    # Intent Agent Mock 추가
+    if stage_name == "intent":
+        return {
+            "location": None,
+            "activities": [],
+            "atmosphere": ["quiet"],
+            "companions": [],
+            "preferences": [],
+        }
+    
     if stage_name == "search":
         # 의도적으로 잘못된 Search 결과
         return {
@@ -44,7 +53,7 @@ async def main():
         agent_runner=fake_runner,
     )
 
-    assert CALL_ORDER == ["search"], (
+    assert CALL_ORDER == ["intent", "search"], (
         f"Unexpected call order: {CALL_ORDER}"
     )
 
