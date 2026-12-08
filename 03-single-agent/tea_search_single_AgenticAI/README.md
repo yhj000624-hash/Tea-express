@@ -2,7 +2,7 @@
 
 ## Single-Agent Architecture with Evidence Verification and Reviewer-Based Guardrails
 
-English|[한국어 README](./README_KR.md)
+English|[한국어 README](./README.ko.md)
 
 ## Project Overview
 
