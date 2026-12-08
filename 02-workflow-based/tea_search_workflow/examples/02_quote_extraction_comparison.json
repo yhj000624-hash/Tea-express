@@ -1,0 +1,62 @@
+
+{
+  "experiment": "Evidence Quote Extraction Comparison",
+  "experiment_date": "2026-09-19",
+  "source_run": "quality_quotes_20260919T083113_023679Z",
+  "historical_experiment": true,
+  "candidate": {
+    "candidate_id": "place_007",
+    "name": "지대방"
+  },
+  "before": {
+    "quote_count": 1,
+    "fit": {
+      "supported": 0,
+      "contradicted": 0,
+      "unknown": 8
+    }
+  },
+  "after": {
+    "quote_count": 6,
+    "fit": {
+      "supported": 3,
+      "contradicted": 0,
+      "unknown": 5
+    }
+  },
+  "assessment_changes": [
+    {
+      "segment": "S3",
+      "criterion": "rest",
+      "before": "unknown",
+      "after": "supported"
+    },
+    {
+      "segment": "S3",
+      "criterion": "conversation_company",
+      "before": "unknown",
+      "after": "supported"
+    },
+    {
+      "segment": "S4",
+      "criterion": "korean_tea_experience",
+      "before": "unknown",
+      "after": "supported"
+    }
+  ],
+  "temporal_uncertainty": {
+    "source_date": "2025-03-28",
+    "assessment_date": "2026-09-19",
+    "recency_window_days": 365,
+    "evidence_recency": "older_than_window",
+    "currentness": "unverified"
+  },
+  "rejected_source_count": 0,
+  "limitations": [
+    "The experiment involved a single candidate.",
+    "An increase in supported assessments does not establish improved accuracy.",
+    "The current availability of the activities was not verified.",
+    "The historical assessment schema differs from the current implementation.",
+    "Third-party quotations were omitted from this public summary."
+  ]
+}
