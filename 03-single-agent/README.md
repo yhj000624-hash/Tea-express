@@ -1,4 +1,5 @@
 # V3 — Single-Agent Architecture
+## Single-Agent Architecture with Evidence Verification and Reviewer-Based Guardrails
 
 **English** | [한국어](./README.ko.md)
 
