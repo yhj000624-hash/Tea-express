@@ -20,6 +20,15 @@ def fake_page_read(url):
 async def fake_runner(agent, input_data, stage_name):
     AGENT_CALLS.append(stage_name)
 
+    if stage_name == "intent":
+        return {
+            "location": "Seoul",
+            "activities": [],
+            "atmosphere": [],
+            "companions": [],
+            "preferences": [],
+        }
+
     if stage_name == "search":
         for i in range(7):
             fake_page_read(f"https://example.com/page/{i}")
@@ -43,7 +52,7 @@ async def main():
     )
 
     assert len(PAGE_CALLS) == 6, PAGE_CALLS
-    assert AGENT_CALLS == ["search"], AGENT_CALLS
+    assert AGENT_CALLS == ["intent", "search"], AGENT_CALLS
 
     assert result["status"] == "error", result
     assert result["stage"] == "budget", result
