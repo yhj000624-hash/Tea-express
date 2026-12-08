@@ -1,0 +1,52 @@
+{
+  "candidates": [
+    {
+      "index": 0,
+      "name": "반짝반짝빛나는",
+      "structure_passed": true,
+      "source_passed": true,
+      "reviewer_passed": true,
+      "fully_verified": true,
+      "structure_errors": [],
+      "source_errors": [],
+      "reviewer_errors": [],
+      "passed": true,
+      "errors": []
+    },
+    {
+      "index": 1,
+      "name": "경인미술관 전통다원",
+      "structure_passed": true,
+      "source_passed": true,
+      "reviewer_passed": true,
+      "fully_verified": true,
+      "structure_errors": [],
+      "source_errors": [],
+      "reviewer_errors": [],
+      "passed": true,
+      "errors": []
+    },
+    {
+      "index": 2,
+      "name": "지대방",
+      "structure_passed": true,
+      "source_passed": true,
+      "reviewer_passed": true,
+      "fully_verified": true,
+      "structure_errors": [],
+      "source_errors": [],
+      "reviewer_errors": [],
+      "passed": true,
+      "errors": []
+    }
+  ],
+  "global_errors": [],
+  "recommendation_errors": [],
+  "reviewer_tool_errors": [],
+  "reviewer_call_count": 6,
+  "tool_call_counts": {
+    "search_places": 6,
+    "read_page": 3,
+    "review_evidence": 6
+  }
+}
