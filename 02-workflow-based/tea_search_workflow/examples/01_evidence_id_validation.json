@@ -1,0 +1,77 @@
+
+{
+  "experiment": "Evidence ID and Mock Tool Execution Validation",
+  "experiment_date": "2026-09-19",
+  "source_run": "id_check_20260919T032527_195427Z",
+  "historical_experiment": true,
+  "test_only": true,
+  "candidate_count": 5,
+  "criteria_per_candidate": 8,
+  "real_tavily_calls": 0,
+  "fake_tool_calls": 12,
+  "assessment_summary": {
+    "total": 40,
+    "supported": 3,
+    "contradicted": 0,
+    "unknown": 37
+  },
+  "candidates": [
+    {
+      "candidate_id": "place_002",
+      "name": "경인미술관 전통다원",
+      "fit": {
+        "supported": 1,
+        "contradicted": 0,
+        "unknown": 7
+      },
+      "supported_criterion": "tea_exhibition_craft",
+      "evidence_id": "place_002:e001"
+    },
+    {
+      "candidate_id": "place_001",
+      "name": "삼화령",
+      "fit": {
+        "supported": 1,
+        "contradicted": 0,
+        "unknown": 7
+      },
+      "supported_criterion": "tea_exhibition_craft",
+      "evidence_id": "place_001:e001"
+    },
+    {
+      "candidate_id": "place_008",
+      "name": "반짝반짝 빛나는",
+      "fit": {
+        "supported": 0,
+        "contradicted": 0,
+        "unknown": 8
+      }
+    },
+    {
+      "candidate_id": "place_004",
+      "name": "한옥찻집",
+      "fit": {
+        "supported": 0,
+        "contradicted": 0,
+        "unknown": 8
+      }
+    },
+    {
+      "candidate_id": "place_006",
+      "name": "신옛찻집",
+      "fit": {
+        "supported": 1,
+        "contradicted": 0,
+        "unknown": 7
+      },
+      "supported_criterion": "conversation_company",
+      "evidence_id": "place_006:e001"
+    }
+  ],
+  "limitations": [
+    "Tool execution was mocked.",
+    "Zero Tavily calls does not imply zero LLM cost.",
+    "Assessment accuracy was not independently verified.",
+    "Third-party quotations and source URLs were omitted from this public summary."
+  ]
+}
