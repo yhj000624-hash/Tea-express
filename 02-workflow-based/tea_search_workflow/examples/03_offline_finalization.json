@@ -1,0 +1,80 @@
+
+{
+  "experiment": "Offline Finalization and Ranking",
+  "experiment_date": "2026-09-19",
+  "source_run": "final_from_ids_20260919T035222_612035Z",
+  "historical_experiment": true,
+  "api_calls_in_this_script": 0,
+  "candidate_count": 5,
+  "map_search_urls_generated": 5,
+  "candidates": [
+    {
+      "rank": 1,
+      "candidate_id": "place_002",
+      "name": "경인미술관 전통다원",
+      "fit": {
+        "supported": 1,
+        "contradicted": 0,
+        "unknown": 7
+      },
+      "collection_status": "pending",
+      "opening_hours": null
+    },
+    {
+      "rank": 2,
+      "candidate_id": "place_001",
+      "name": "삼화령",
+      "fit": {
+        "supported": 1,
+        "contradicted": 0,
+        "unknown": 7
+      },
+      "collection_status": "pending",
+      "opening_hours": null
+    },
+    {
+      "rank": 3,
+      "candidate_id": "place_006",
+      "name": "신옛찻집",
+      "fit": {
+        "supported": 1,
+        "contradicted": 0,
+        "unknown": 7
+      },
+      "collection_status": "pending",
+      "opening_hours": null
+    },
+    {
+      "rank": 4,
+      "candidate_id": "place_008",
+      "name": "반짝반짝 빛나는",
+      "fit": {
+        "supported": 0,
+        "contradicted": 0,
+        "unknown": 8
+      },
+      "collection_status": "pending",
+      "opening_hours": null
+    },
+    {
+      "rank": 5,
+      "candidate_id": "place_004",
+      "name": "한옥찻집",
+      "fit": {
+        "supported": 0,
+        "contradicted": 0,
+        "unknown": 8
+      },
+      "collection_status": "pending",
+      "opening_hours": null
+    }
+  ],
+  "limitations": [
+    "The results were generated from previously saved assessments.",
+    "Zero API calls applies only to the finalization script.",
+    "Candidates with identical fit scores retain their relative input order.",
+    "All candidates remained pending human review.",
+    "Opening hours and current availability were not verified.",
+    "These results are not current travel recommendations."
+  ]
+}
