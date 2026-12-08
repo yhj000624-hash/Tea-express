@@ -1,0 +1,27 @@
+
+{
+  "location": "서울 인사동",
+  "purpose": "전통적인 분위기의 찻집에서 차를 마시며 휴식하기",
+  "preferences": [
+    "전통적인 분위기",
+    "조용한 공간"
+  ],
+  "constraints": [],
+  "candidates": [
+    {
+      "name": "테스트 찻집",
+      "address": "서울특별시 종로구 인사동 (테스트용 가상 주소)",
+      "evidence": [
+        {
+          "quote": "조용한 공간에서 다양한 전통차를 즐기며 편안하게 휴식할 수 있습니다.",
+          "source_url": "https://example.com/test-tea-house",
+          "source_type": "page_content"
+        }
+      ],
+      "unresolved_questions": [
+        "좌석 구성에 대한 구체적인 정보가 확인되지 않았습니다.",
+        "한국차 체험 프로그램 운영 여부가 확인되지 않았습니다."
+      ]
+    }
+  ]
+}
