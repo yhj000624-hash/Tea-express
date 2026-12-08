@@ -1,3 +1,4 @@
+
 # Environment variables and API keys
 .env
 .env.*
@@ -11,6 +12,7 @@ __pycache__/
 
 # Virtual environments
 .venv/
+.venv_*/
 venv/
 env/
 
@@ -30,3 +32,15 @@ Thumbs.db
 
 # Google ADK local data
 .adk/
+
+# Generated experiment outputs (V1)
+/01-hybrid-architecture/**/agent_response_*.txt
+/01-hybrid-architecture/**/search_results_*.json
+/01-hybrid-architecture/**/follow_up_results_*.json
+/01-hybrid-architecture/**/page_result_*.json
+/01-hybrid-architecture/**/collected_candidates_*.json
+/01-hybrid-architecture/**/candidates_before_merge_*.json
+/01-hybrid-architecture/**/recovered_candidates*.json
+/01-hybrid-architecture/**/review_candidates.json
+/01-hybrid-architecture/**/reviewed_candidates.json
+/01-hybrid-architecture/**/*_practice.json
