@@ -1,0 +1,52 @@
+{
+  "candidates": [
+    {
+      "index": 0,
+      "name": "경인미술관 전통다원",
+      "structure_passed": true,
+      "source_passed": true,
+      "reviewer_passed": true,
+      "fully_verified": true,
+      "structure_errors": [],
+      "source_errors": [],
+      "reviewer_errors": [],
+      "passed": true,
+      "errors": []
+    },
+    {
+      "index": 1,
+      "name": "아름다운 차 박물관",
+      "structure_passed": true,
+      "source_passed": true,
+      "reviewer_passed": true,
+      "fully_verified": true,
+      "structure_errors": [],
+      "source_errors": [],
+      "reviewer_errors": [],
+      "passed": true,
+      "errors": []
+    },
+    {
+      "index": 2,
+      "name": "신옛찻집",
+      "structure_passed": true,
+      "source_passed": true,
+      "reviewer_passed": true,
+      "fully_verified": true,
+      "structure_errors": [],
+      "source_errors": [],
+      "reviewer_errors": [],
+      "passed": true,
+      "errors": []
+    }
+  ],
+  "global_errors": [],
+  "recommendation_errors": [],
+  "reviewer_tool_errors": [],
+  "reviewer_call_count": 4,
+  "tool_call_counts": {
+    "search_places": 4,
+    "read_page": 3,
+    "review_evidence": 4
+  }
+}
