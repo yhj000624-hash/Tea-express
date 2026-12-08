@@ -21,6 +21,15 @@ def fake_search(query):
 
 
 async def failing_runner(agent, input_data, stage_name):
+    if stage_name == "intent":
+        return {
+            "location": "Seoul",
+            "activities": [],
+            "atmosphere": [],
+            "companions": [],
+            "preferences": [],
+        }
+
     if stage_name == "search":
         for i in range(7):
             fake_search(f"query {i}")
@@ -29,6 +38,15 @@ async def failing_runner(agent, input_data, stage_name):
 
 
 async def empty_search_runner(agent, input_data, stage_name):
+    if stage_name == "intent":
+        return {
+            "location": "Seoul",
+            "activities": [],
+            "atmosphere": [],
+            "companions": [],
+            "preferences": [],
+        }
+
     if stage_name == "search":
         fake_search("normal search")
 
