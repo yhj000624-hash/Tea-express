@@ -1,0 +1,34 @@
+{
+  "fully_verified": [
+    {
+      "rank": 1,
+      "place_name": "아름다운차박물관",
+      "recommendation_reason": "동일 공간 내 박물관/갤러리에서 가야부터 조선 시대까지의 다기 유물 및 도자기 전시를 관람할 수 있어 시나리오 S2의 차와 전시·공예 경험 목적에 매우 부합합니다.",
+      "relevant_criteria": [
+        "tea_exhibition_craft"
+      ],
+      "limitations": [
+        "구체적인 도보 산책 경로(tea_walk) 및 편안한 체류 여건(rest)에 관한 직접적인 확정 근거는 부족합니다."
+      ],
+      "candidate_verification_status": "fully_verified",
+      "format_errors": []
+    }
+  ],
+  "structurally_valid_only": [
+    {
+      "rank": 2,
+      "place_name": "경인미술관 전통다원",
+      "recommendation_reason": "경인미술관 동일 공간 내에 위치하여 미술관 전시 관람과 다원에서의 차 경험을 한 외출로 자연스럽게 연결할 수 있습니다.",
+      "relevant_criteria": [
+        "tea_exhibition_craft"
+      ],
+      "limitations": [
+        "주변 산책 동선(tea_walk) 및 차 전문 안내(tea_expertise) 등에 대한 직접적 근거가 부족합니다."
+      ],
+      "candidate_verification_status": "structurally_valid_only",
+      "format_errors": []
+    }
+  ],
+  "unverified": [],
+  "invalid": []
+}

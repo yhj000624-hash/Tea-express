@@ -1,0 +1,43 @@
+{
+  "candidates": [
+    {
+      "index": 0,
+      "name": "아름다운차박물관",
+      "structure_passed": true,
+      "source_passed": true,
+      "reviewer_passed": true,
+      "fully_verified": true,
+      "structure_errors": [],
+      "source_errors": [],
+      "reviewer_errors": [],
+      "passed": true,
+      "errors": []
+    },
+    {
+      "index": 1,
+      "name": "경인미술관 전통다원",
+      "structure_passed": true,
+      "source_passed": false,
+      "reviewer_passed": true,
+      "fully_verified": false,
+      "structure_errors": [],
+      "source_errors": [
+        "경인미술관 전통다원: tea_exhibition_craft source not independently verified (mismatch)"
+      ],
+      "reviewer_errors": [],
+      "passed": false,
+      "errors": [
+        "경인미술관 전통다원: tea_exhibition_craft source not independently verified (mismatch)"
+      ]
+    }
+  ],
+  "global_errors": [],
+  "recommendation_errors": [],
+  "reviewer_tool_errors": [],
+  "reviewer_call_count": 6,
+  "tool_call_counts": {
+    "search_places": 3,
+    "read_page": 4,
+    "review_evidence": 6
+  }
+}
