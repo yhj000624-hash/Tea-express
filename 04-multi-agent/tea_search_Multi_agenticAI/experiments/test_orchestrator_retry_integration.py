@@ -26,6 +26,15 @@ async def fake_sleep(seconds):
 async def fake_runner(agent, input_data, stage_name):
     CALL_ORDER.append(stage_name)
 
+    if stage_name == "intent":
+        return {
+            "location": None,
+            "activities": [],
+            "atmosphere": ["quiet"],
+            "companions": [],
+            "preferences": [],
+        }   
+
     if stage_name == "search":
         search_attempts = CALL_ORDER.count("search")
 
@@ -93,6 +102,7 @@ async def main():
         )
 
     assert CALL_ORDER == [
+        "intent",
         "search",
         "search",
         "evaluation",
