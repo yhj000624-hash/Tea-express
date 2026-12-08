@@ -1,0 +1,185 @@
+{
+  "candidates": [
+    {
+      "name": "인사센트럴뮤지엄",
+      "address": "서울 종로구 인사동길 49",
+      "discovered_by": [
+        {
+          "segment": "S2",
+          "query": "인사동 차 전시 공예"
+        }
+      ],
+      "evidence": [
+        {
+          "field": "차 및 공예 전시",
+          "quote": "9월 18일부터 21일까지 인사센트럴뮤지엄(안녕인사동 지하 1층)에서 인사동 차-공예 박람회가 열리고 있다.",
+          "source_url": "https://www.artworldnews.co.kr/news/articleView.html?idxno=3371"
+        }
+      ],
+      "collection_status": "pending"
+    },
+    {
+      "name": "인사동찻집",
+      "address": "서울 종로구 인사동길 33-1",
+      "discovered_by": [
+        {
+          "segment": "S3",
+          "query": "인사동 차 휴식 대화"
+        }
+      ],
+      "evidence": [
+        {
+          "field": "휴식",
+          "quote": "인사동 구경하다가 잠깐 쉬어가기에도 좋고",
+          "source_url": "https://www.diningcode.com/profile.php?rid=3F5Z7y9182f0"
+        },
+        {
+          "field": "대화 가능성",
+          "quote": "인사동에서 차 한 잔 마시면서 오래 앉아 이야기 나누고 싶은 분들에게는 이쪽 자리를 추천하고 싶어요.",
+          "source_url": "https://www.diningcode.com/profile.php?rid=3F5Z7y9182f0"
+        }
+      ],
+      "collection_status": "pending"
+    },
+    {
+      "name": "아름다운차박물관",
+      "address": "서울 종로구 인사동길 19-11",
+      "discovered_by": [
+        {
+          "segment": "S3",
+          "query": "인사동 차 휴식 대화"
+        }
+      ],
+      "evidence": [
+        {
+          "field": "휴식 및 차 문화 공간",
+          "quote": "이곳에서는 다양한 전통차, 다기 등 차 관련 전시를 무료로 볼 수 있고 카페 음료로 차, 가래떡 등 전통 메뉴들도 즐길 수 있는 인사동 힐링 장소입니다.",
+          "source_url": "https://www.instagram.com/reel/DCoF64wSrpt"
+        }
+      ],
+      "collection_status": "pending"
+    },
+    {
+      "name": "지대방",
+      "address": "서울 종로구 인사동길 33 2F",
+      "discovered_by": [
+        {
+          "segment": "S3",
+          "query": "인사동 차 휴식 대화"
+        },
+        {
+          "segment": "S5",
+          "query": "인사동 차 전문 시음"
+        }
+      ],
+      "evidence": [
+        {
+          "field": "동행 적합성",
+          "quote": "연꽃 모양으로 펼쳐지는 생연꽃차인데 크기가 진짜 커서 4인용으로 팔고 있어서 여러명이 같이 마실 때 좋아요",
+          "source_url": "https://www.instagram.com/reel/DX-wdhnyKGG"
+        }
+      ],
+      "collection_status": "pending"
+    },
+    {
+      "name": "반짝반짝 빛나는",
+      "address": null,
+      "discovered_by": [
+        {
+          "segment": "S4",
+          "query": "인사동 차 다도 체험"
+        }
+      ],
+      "evidence": [
+        {
+          "field": "다도 체험",
+          "quote": "조금 색다르게 인사동 전통 찻집에서 한국 전통차와 간식도 먹어보고, 다도 체험의 기회도 가져봤어요.",
+          "source_url": "https://blog.naver.com/mindfultrip108/223391949566"
+        },
+        {
+          "field": "다도 체험",
+          "quote": "인사동 거리에는 전통차를 맛 볼 수 있는 곳이 많기는 하지만 그 중 <반짝반짝 빛나는> 찻집이 유일하게 다도체험을 할 수 있었던 곳이라",
+          "source_url": "https://blog.naver.com/mindfultrip108/223391949566"
+        }
+      ],
+      "collection_status": "pending"
+    },
+    {
+      "name": "이도옥션",
+      "address": null,
+      "discovered_by": [
+        {
+          "segment": "S4",
+          "query": "인사동 차 다도 체험"
+        }
+      ],
+      "evidence": [
+        {
+          "field": "다도 체험",
+          "quote": "인사동에 위치한 <이도옥션>은 고미술 애호가들을 위한 다도와 공예품을 체험할 수 있는 공간입니다.",
+          "source_url": "https://www.instagram.com/p/DL3tttDJjTz"
+        }
+      ],
+      "collection_status": "pending"
+    },
+    {
+      "name": "경인미술관 전통다원",
+      "address": null,
+      "discovered_by": [
+        {
+          "segment": "S5",
+          "query": "인사동 차 전문 시음"
+        }
+      ],
+      "evidence": [
+        {
+          "field": "전통차 다양성",
+          "quote": "열다섯 종류 이상 전통차를 다양하게 갖췄고 차를 시키면 나오는 한과도 먹을만하다.",
+          "source_url": "http://www.traveli.co.kr/read/contentsView/1702/0"
+        },
+        {
+          "field": "동행 적합성",
+          "quote": "내부가 널찍하고 깔끔해서 귀한 손님을 대접하기에도 좋은 곳.",
+          "source_url": "http://www.traveli.co.kr/read/contentsView/1702/0"
+        }
+      ],
+      "collection_status": "pending"
+    },
+    {
+      "name": "귀천",
+      "address": null,
+      "discovered_by": [
+        {
+          "segment": "S5",
+          "query": "인사동 차 전문 시음"
+        }
+      ],
+      "evidence": [
+        {
+          "field": "아늑함",
+          "quote": "조그만 공간이지만 넓은 탁자 6개와 소파는 한 번 앉으면 도무지 일어날 생각이 안들만큼 아늑하다.",
+          "source_url": "http://www.traveli.co.kr/read/contentsView/1702/0"
+        }
+      ],
+      "collection_status": "pending"
+    },
+    {
+      "name": "청운다원",
+      "address": null,
+      "discovered_by": [
+        {
+          "segment": "S5",
+          "query": "인사동 차 전문 시음"
+        }
+      ],
+      "evidence": [
+        {
+          "field": "보이차 시음",
+          "quote": "인사동보이차_깊은맛 청운다원에서 만난 보이차 노차두 시음",
+          "source_url": "https://blog.naver.com/hingemi/224157000914?viewType=pc"
+        }
+      ],
+      "collection_status": "pending"
+    }
+  ]
+}
