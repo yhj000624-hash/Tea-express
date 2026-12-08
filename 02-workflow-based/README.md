@@ -10,6 +10,14 @@ V2 explores a workflow-based alternative to the hybrid architecture implemented 
 
 The system collects web-based evidence, evaluates candidates against eight assessment criteria, investigates unresolved criteria, and generates a final ranking with traceable supporting evidence.
 
+### Current Implementation Scope
+
+The current implementation is a proof of concept focused on Insadong, Seoul, a district known for traditional Korean tea culture.
+
+Although the workflow accepts configurable target regions, development experiments and historical execution results have been limited to Insadong. Generalisation to other regions has not yet been evaluated.
+
+The primary focus of this version is architectural design, evidence validation, uncertainty handling, and controlled tool execution rather than geographical coverage.
+
 ## 2. Problem Statement
 
 The development of V1 raised several questions regarding the reliability and controllability of LLM-based recommendation systems:
