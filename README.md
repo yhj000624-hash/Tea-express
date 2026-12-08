@@ -53,4 +53,25 @@ The following aspects will be investigated through further experiments:
 
 ## Project Status
 
-Under development — architecture exploration, evaluation, and iterative improvement.
+V1 — Hybrid Architecture
+Agent-based collection + deterministic Python processing
+            │
+            │ Problems / observations
+            │
+            ├─ candidate selection could happen before sufficient evaluation
+            ├─ evidence quality needed more explicit representation
+            ├─ uncertain criteria needed targeted investigation
+            ├─ contextual and direct evidence needed clearer separation
+            └─ research/reassessment flow needed stronger control
+            │
+            ▼
+V2 — Workflow-based Architecture
+Explicit staged execution
+            │
+            ├─ initial assessment
+            ├─ fit aggregation
+            ├─ evidence-aware candidate selection
+            ├─ bounded follow-up research
+            ├─ reassessment
+            ├─ evidence-scope validation
+            └─ reranking
