@@ -1,0 +1,16 @@
+[
+  {
+    "attempt": 1,
+    "errors": [
+      "신옛찻집 / reviewer_errors: tea_exhibition_craft: not_reviewed: Final evaluation differs from Reviewer input",
+      "신옛찻집 / reviewer_errors: korean_tea_learning: not_reviewed: Final evaluation differs from Reviewer input",
+      "신옛찻집 / reviewer_errors: korean_tea_experience: not_reviewed: Final evaluation differs from Reviewer input",
+      "신옛찻집 / reviewer_errors: tea_expertise: not_reviewed: Final evaluation differs from Reviewer input",
+      "신옛찻집 / reviewer_errors: guided_tasting: not_reviewed: Final evaluation differs from Reviewer input"
+    ]
+  },
+  {
+    "attempt": 2,
+    "errors": []
+  }
+]
