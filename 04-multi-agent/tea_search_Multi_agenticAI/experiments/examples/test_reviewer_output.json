@@ -1,0 +1,52 @@
+{
+  "reviews": [
+    {
+      "place_name": "테스트 찻집",
+      "criterion": "tea_walk",
+      "review_status": "pass",
+      "review_reason": "관련 근거가 없는 상태에서 적절하게 status를 unknown, evidence_strength를 none으로 평가하였습니다."
+    },
+    {
+      "place_name": "테스트 찻집",
+      "criterion": "tea_exhibition_craft",
+      "review_status": "pass",
+      "review_reason": "관련 근거가 없는 상태에서 적절하게 status를 unknown, evidence_strength를 none으로 평가하였습니다."
+    },
+    {
+      "place_name": "테스트 찻집",
+      "criterion": "rest",
+      "review_status": "fail",
+      "review_reason": "제시된 인용문('다양한 전통차를 온라인으로 판매하고 있습니다.')은 온라인 상품 판매 정보일 뿐, 실제로 방문하여 편안하게 앉아 머물고 쉴 수 있는 공간이나 환경을 입증하지 못합니다. 평가 사유가 인용문에서 뒷받침되지 않는 내용을 과장하여 설명하고 있습니다."
+    },
+    {
+      "place_name": "테스트 찻집",
+      "criterion": "conversation_company",
+      "review_status": "pass",
+      "review_reason": "관련 근거가 없는 상태에서 적절하게 status를 unknown, evidence_strength를 none으로 평가하였습니다."
+    },
+    {
+      "place_name": "테스트 찻집",
+      "criterion": "korean_tea_learning",
+      "review_status": "pass",
+      "review_reason": "관련 근거가 없는 상태에서 적절하게 status를 unknown, evidence_strength를 none으로 평가하였습니다."
+    },
+    {
+      "place_name": "테스트 찻집",
+      "criterion": "korean_tea_experience",
+      "review_status": "pass",
+      "review_reason": "관련 근거가 없는 상태에서 적절하게 status를 unknown, evidence_strength를 none으로 평가하였습니다."
+    },
+    {
+      "place_name": "테스트 찻집",
+      "criterion": "tea_expertise",
+      "review_status": "pass",
+      "review_reason": "관련 근거가 없는 상태에서 적절하게 status를 unknown, evidence_strength를 none으로 평가하였습니다."
+    },
+    {
+      "place_name": "테스트 찻집",
+      "criterion": "guided_tasting",
+      "review_status": "pass",
+      "review_reason": "관련 근거가 없는 상태에서 적절하게 status를 unknown, evidence_strength를 none으로 평가하였습니다."
+    }
+  ]
+}

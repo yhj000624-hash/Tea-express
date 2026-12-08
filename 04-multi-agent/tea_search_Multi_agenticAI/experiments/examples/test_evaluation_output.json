@@ -1,0 +1,74 @@
+{
+  "candidates": [
+    {
+      "name": "테스트 찻집",
+      "address": "서울특별시 종로구 인사동 (테스트용 가상 주소)",
+      "evaluations": [
+        {
+          "criterion": "tea_walk",
+          "status": "unknown",
+          "evidence_strength": "none",
+          "reason": "주변 산책 경로나 도보 연결성에 대한 관련 근거가 없습니다.",
+          "quote": null,
+          "source_url": null
+        },
+        {
+          "criterion": "tea_exhibition_craft",
+          "status": "unknown",
+          "evidence_strength": "none",
+          "reason": "주변 전시, 공예 및 문화 공간과의 연계성에 대한 근거가 없습니다.",
+          "quote": null,
+          "source_url": null
+        },
+        {
+          "criterion": "rest",
+          "status": "supported",
+          "evidence_strength": "moderate",
+          "reason": "조용한 공간에서 편안하게 휴식할 수 있다는 명시적인 설명이 확인되어 편안하게 머물고 쉴 수 있음이 뒷받침됩니다.",
+          "quote": "조용한 공간에서 다양한 전통차를 즐기며 편안하게 휴식할 수 있습니다.",
+          "source_url": "https://example.com/test-tea-house"
+        },
+        {
+          "criterion": "conversation_company",
+          "status": "unknown",
+          "evidence_strength": "none",
+          "reason": "동행자와의 대화 적합성 또는 2인 이상 이용 가능 여부에 대한 근거가 없습니다.",
+          "quote": null,
+          "source_url": null
+        },
+        {
+          "criterion": "korean_tea_learning",
+          "status": "unknown",
+          "evidence_strength": "none",
+          "reason": "전통차 메뉴 제공 외에 한국차에 대한 지식이나 문화적 설명이 제공되는지에 대한 근거가 없습니다.",
+          "quote": null,
+          "source_url": null
+        },
+        {
+          "criterion": "korean_tea_experience",
+          "status": "unknown",
+          "evidence_strength": "none",
+          "reason": "한국 차문화와 관련된 직접적인 체험이나 참여 활동에 대한 근거가 없습니다.",
+          "quote": null,
+          "source_url": null
+        },
+        {
+          "criterion": "tea_expertise",
+          "status": "unknown",
+          "evidence_strength": "none",
+          "reason": "차의 산지, 품종, 제다, 우림 등에 관한 전문적인 정보나 안내 제공 근거가 없습니다.",
+          "quote": null,
+          "source_url": null
+        },
+        {
+          "criterion": "guided_tasting",
+          "status": "unknown",
+          "evidence_strength": "none",
+          "reason": "비교 시음이나 안내형 시음 서비스 제공에 관한 근거가 없습니다.",
+          "quote": null,
+          "source_url": null
+        }
+      ]
+    }
+  ]
+}
