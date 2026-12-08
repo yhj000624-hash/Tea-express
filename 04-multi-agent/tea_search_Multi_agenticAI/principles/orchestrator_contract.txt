@@ -1,0 +1,109 @@
+
+# MAIN ORCHESTRATOR CONTRACT
+
+## INPUT CONTRACT
+
+Input:
+{
+  "user_request": "string"
+}
+
+Rules:
+- user_request must be a nonempty string.
+- Do not assume preferences not expressed by the user.
+- Preserve the original user request for traceability.
+
+## INTERMEDIATE CONTRACTS
+
+Search Agent output:
+{
+  "candidates": [
+    {
+      "name": "string",
+      "address": "string",
+      "evidence": [],
+      "unresolved_questions": []
+    }
+  ]
+}
+
+Evaluation Agent output:
+{
+  "candidates": [
+    {
+      "name": "string",
+      "address": "string",
+      "evaluations": []
+    }
+  ]
+}
+
+Reviewer Agent output:
+{
+  "reviews": [
+    {
+      "place_name": "string",
+      "criterion": "string",
+      "review_status": "pass | fail | uncertain",
+      "review_reason": "string"
+    }
+  ]
+}
+
+## FINAL OUTPUT CONTRACT
+
+{
+  "status": "success | partial | error",
+  "user_request": "string",
+  "candidates": [
+    {
+      "name": "string",
+      "address": "string",
+      "evaluations": [],
+      "reviews": [],
+      "recommendation_status": "eligible | unresolved | excluded"
+    }
+  ],
+  "errors": []
+}
+
+## FINAL STATUS RULES
+
+success:
+- The pipeline completed required stages.
+- All required validations passed.
+- Candidate decisions are available.
+
+partial:
+- The pipeline completed with unresolved evidence,
+  uncertain reviews, or other documented limitations.
+
+error:
+- A required stage failed and no reliable final
+  recommendation could be produced.
+
+## CANDIDATE DECISION RULES
+
+eligible:
+- Required evidence is structurally valid.
+- Required source verification passed.
+- Relevant Reviewer decisions are pass.
+- No known blocking condition is violated.
+
+unresolved:
+- Evidence is insufficient.
+- A relevant Reviewer decision is uncertain.
+- Required source verification is incomplete.
+
+excluded:
+- A required condition is contradicted.
+- A relevant Reviewer decision is fail.
+- A known blocking condition is violated.
+
+## CONTRACT ENFORCEMENT
+
+- Python validates input and output structure.
+- Python enforces final decision rules.
+- LLM agents perform discovery and semantic evaluation.
+- Reviewer judgments must not be silently overwritten.
+- Final status must reflect actual validation outcomes.
