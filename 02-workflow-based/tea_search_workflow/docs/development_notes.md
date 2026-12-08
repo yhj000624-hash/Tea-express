@@ -1,4 +1,5 @@
 # Development Notes
+English | [한국어](development_notes.ko.md)
 
 ## 1. Architectural Motivation
 
