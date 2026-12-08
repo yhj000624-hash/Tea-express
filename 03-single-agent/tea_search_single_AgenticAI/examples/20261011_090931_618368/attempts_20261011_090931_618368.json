@@ -1,0 +1,23 @@
+[
+  {
+    "attempt": 1,
+    "errors": [
+      "반짝반짝빛나는 / source_errors: 반짝반짝빛나는: tea_exhibition_craft source not independently verified (summary_only)",
+      "반짝반짝빛나는 / source_errors: 반짝반짝빛나는: guided_tasting source not independently verified (mismatch)",
+      "경인미술관 전통다원 / source_errors: 경인미술관 전통다원: tea_exhibition_craft source not independently verified (summary_only)",
+      "경인미술관 전통다원 / source_errors: 경인미술관 전통다원: rest source not independently verified (summary_only)",
+      "지대방 / source_errors: 지대방: conversation_company source not independently verified (summary_only)",
+      "지대방 / source_errors: 지대방: korean_tea_experience source not independently verified (summary_only)"
+    ]
+  },
+  {
+    "attempt": 2,
+    "errors": [
+      "지대방 / source_errors: 지대방: korean_tea_experience source not independently verified (mismatch)"
+    ]
+  },
+  {
+    "attempt": 3,
+    "errors": []
+  }
+]
