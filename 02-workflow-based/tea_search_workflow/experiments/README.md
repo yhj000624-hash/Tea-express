@@ -1,5 +1,5 @@
 # Historical Development Scripts
-
+English | [한국어](README.ko.md)
 This directory preserves experimental and diagnostic scripts developed during the implementation of Tea-Express V2.
 
 These scripts document the process of investigating evidence quality, assessment errors, source traceability, execution recovery, and result finalization.
