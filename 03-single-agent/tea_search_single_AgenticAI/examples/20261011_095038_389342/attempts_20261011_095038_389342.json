@@ -1,0 +1,21 @@
+[
+  {
+    "attempt": 1,
+    "errors": [
+      "아름다운차박물관 / reviewer_errors: guided_tasting: not_reviewed: Final evaluation differs from Reviewer input",
+      "경인미술관 전통다원 / source_errors: 경인미술관 전통다원: tea_exhibition_craft source not independently verified (mismatch)"
+    ]
+  },
+  {
+    "attempt": 2,
+    "errors": [
+      "경인미술관 전통다원 / source_errors: 경인미술관 전통다원: tea_exhibition_craft source not independently verified (mismatch)"
+    ]
+  },
+  {
+    "attempt": 3,
+    "errors": [
+      "경인미술관 전통다원 / source_errors: 경인미술관 전통다원: tea_exhibition_craft source not independently verified (mismatch)"
+    ]
+  }
+]
