@@ -1,6 +1,6 @@
 # V4 — Test Results
 
-#### English|[Korean Version](TEST_RESULTS.ko.md)
+**English** | [한국어 Version](TEST_RESULTS.ko.md)
 
 ## 1. Test Environment
 
