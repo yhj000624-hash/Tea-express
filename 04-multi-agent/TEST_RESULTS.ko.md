@@ -1,6 +1,6 @@
 # V4 — 테스트 결과
 
-[English Version](TEST_RESULTS.md)|**한국어** 
+[English Version](TEST_RESULTS.md) | **한국어** 
 
 ## 1. 테스트 환경
 
