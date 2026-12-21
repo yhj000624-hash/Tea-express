@@ -1,5 +1,6 @@
 import asyncio
 import json
+import time
 from datetime import datetime, timezone
 from pathlib import Path
 
@@ -23,7 +24,10 @@ load_dotenv(BASE_DIR / ".env", override=True)
 
 
 
-async def main():
+async def main(user_request: str):
+    #time.perf_counter()를 쓰는 이유: 실제 elapsed time 측정에 적합
+    start_time = time.perf_counter()
+
     # 2. 이번 실행에 사용할 새 세션을 만듭니다.
     session_service = InMemorySessionService()
 
@@ -40,8 +44,12 @@ async def main():
 
     # 3. S2~S5 네 번 검색으로 확장
     prompt = (
+        # Benchmark에서 전달된 실제 사용자 요청
+        f"사용자 요청: {user_request}\n"
+
         # 초기 S2~S5 검색 실행 규칙
-        "인사동을 대상으로 S2~S5별 검색어를 각각 1개 생성하세요. "
+        "위 사용자 요청의 지역과 조건을 반영하여 "
+        "S2~S5별 검색어를 각각 1개 생성하세요. "
         "각 검색어로 search_places를 한 번씩, 총 네 번 호출하세요. "
         "재시도나 추가 검색은 하지 마세요. "
         "각 검색 결과에서 주로 소개된 장소를 후보로 추출하세요. "
@@ -77,11 +85,18 @@ async def main():
     )
 
     final_text = ""
+    llm_usage_event_count = 0
+    gemini_input_tokens = 0
+    gemini_output_tokens = 0
+    gemini_total_tokens = 0
+
     search_call_count = 0 # 초기 검색 도구를 몇 번 호출했는지
     search_responses = [] # 초기 검색 결과 목록 
 
     # 추가 조사 호출과 반환을 기록
     follow_up_call_count = 0 # follow_up_search 또는 follow_up_read_page를 몇 번 호출했는지
+    follow_up_search_count = 0 # follow_up_search를 몇 번 호출했는지
+    follow_up_read_page_count = 0 # follow_up_read_page를 몇 번 호출했는지
     follow_up_response_count = 0 # 추가 조사 도구가 몇 번 반환했는지
     follow_up_events = [] # 추가 조사 도구의 호출·반환 기록
 
@@ -93,6 +108,34 @@ async def main():
         session_id=session.id,
         new_message=message,
     ):
+
+        usage = getattr(event, "usage_metadata", None)
+
+        if usage is not None:
+            llm_usage_event_count += 1
+
+            input_tokens = getattr(
+                usage,
+                "prompt_token_count",
+                0,
+            ) or 0
+
+            output_tokens = getattr(
+                usage,
+                "candidates_token_count",
+                0,
+            ) or 0
+
+            total_tokens = getattr(
+                usage,
+                "total_token_count",
+                0,
+            ) or 0
+
+            gemini_input_tokens += input_tokens
+            gemini_output_tokens += output_tokens
+            gemini_total_tokens += total_tokens
+        
         if not event.content or not event.content.parts:
             continue
 
@@ -108,6 +151,13 @@ async def main():
                 "follow_up_read_page",
             ):
                 follow_up_call_count += 1
+
+                if call.name == "follow_up_search":
+                    follow_up_search_count += 1
+
+                elif call.name == "follow_up_read_page":
+                    follow_up_read_page_count += 1
+
                 follow_up_events.append({
                     "type": "call",
                     "tool": call.name,
@@ -254,6 +304,23 @@ async def main():
 
     data["candidates"] = ranking_after
 
+    end_time = time.perf_counter()
+    response_time_sec = end_time - start_time
+
+    data["benchmark_metrics"] = {
+        "response_time_sec": round(response_time_sec, 3),
+
+        "llm_usage_event_count": llm_usage_event_count,
+        "gemini_input_tokens": gemini_input_tokens,
+        "gemini_output_tokens": gemini_output_tokens,
+        "gemini_total_tokens": gemini_total_tokens,
+
+        "search_call_count": search_call_count,
+        "follow_up_call_count": follow_up_call_count,
+        "follow_up_search_count": follow_up_search_count,
+        "follow_up_read_page_count": follow_up_read_page_count,
+    }
+
     saved_path = save_candidates(
         data,
         f"collected_candidates_{run_id}.json",
@@ -264,7 +331,12 @@ async def main():
         f"→ {len(data['candidates'])}곳"
     )
     print("후보 저장 완료:", saved_path)
-
+    print(f"전체 응답 시간: {response_time_sec:.3f}초")
 
 if __name__ == "__main__":
-    asyncio.run(main())
+    user_request = input("사용자 요청을 입력하세요: ").strip()
+
+    if not user_request:
+        raise ValueError("사용자 요청이 비어 있습니다.")
+
+    asyncio.run(main(user_request))

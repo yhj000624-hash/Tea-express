@@ -1,6 +1,7 @@
 # 비동기 실행, JSON 처리, 파일 경로 관리
 import asyncio
 import json
+import time
 from datetime import datetime, timezone
 from pathlib import Path
 
@@ -97,11 +98,21 @@ def save_stage_outputs(state, output_dir):
     )
 
 
-async def main():
+async def main(region: str):
+    start_time = time.perf_counter()
+    llm_usage_event_count = 0
+
+    # 실행별 API usage 초기화
+    api_usage.gemini_input_tokens = 0
+    api_usage.gemini_output_tokens = 0
+    api_usage.gemini_total_tokens = 0
+    api_usage.tavily_search_calls = 0
+    api_usage.tavily_extract_calls = 0  
+
     # 3. 이번 실행의 설정
     app_name = "tea_search_workflow"
     user_id = "local_user"
-    regions = ["인사동"]
+    regions = [region]
     queries_per_segment = 1
 
     # 실행마다 별도의 저장 폴더 사용
@@ -142,6 +153,12 @@ async def main():
     )
 
     # 6. Workflow 실행
+    execution_success = False
+    error_type = None
+    error_message = None
+    final_candidate_count = None
+    updated_session = None
+
     try:
         async for event in runner.run_async(
             user_id=user_id,
@@ -155,6 +172,8 @@ async def main():
             )
 
             if usage is not None:
+                llm_usage_event_count += 1
+
                 input_tokens = (
                     getattr(
                         usage,
@@ -198,8 +217,83 @@ async def main():
                     f"단계 응답 수신: "
                     f"{event.author}"
                 )
-    # 7. 성공하거나 도중에 실패해도 확보된 결과 저장
+
+        # 7. Workflow가 끝난 경우 세션 결과 확인
+        updated_session = await session_service.get_session(
+            app_name=app_name,
+            user_id=user_id,
+            session_id=session.id,
+        )
+
+        if updated_session is None:
+            raise ValueError("실행 결과 세션을 찾을 수 없습니다.")
+
+        required_outputs = (
+            "generated_queries",
+            "search_results",
+            "extracted_candidates",
+            "deduplicated_candidates",
+            "initial_assessments",
+            "initial_review_results",
+            "review_candidates",
+            "follow_up_targets",
+            "follow_up_plan",
+            "follow_up_results",
+            "reassessment_candidates",
+            "reassessments",
+            "final_results",
+            "initial_quality_audit",
+            "follow_up_quality_audit",
+        )
+
+        # LLM이 직접 작성한 결과는 코드 블록이 붙을 수 있습니다.
+        model_output_keys = {
+            "generated_queries",
+            "extracted_candidates",
+            "initial_assessments",
+            "follow_up_plan",
+            "reassessments",
+            "initial_quality_audit",
+            "follow_up_quality_audit",
+        }
+
+        for key in required_outputs:
+            value = updated_session.state.get(key)
+
+            if not isinstance(value, str) or not value.strip():
+                raise ValueError(f"{key} 결과가 없습니다.")
+
+            if key in model_output_keys:
+                parse_json_output(value)
+            else:
+                json.loads(value)
+
+        final_data = json.loads(
+            updated_session.state["final_results"]
+        )
+
+        final_candidate_count = len(
+            final_data["candidates"]
+        )
+
+        execution_success = True
+
+    except Exception as e:
+        error_type = type(e).__name__
+        error_message = str(e)
+
+        print(
+            "실행 실패:",
+            error_type,
+            error_message,
+        )
+
     finally:
+        # 실제 pipeline 실행 시간 측정
+        end_time = time.perf_counter()
+        response_time_sec = end_time - start_time
+
+        # 실패하더라도 현재까지 확보한 세션 결과 저장
         updated_session = await session_service.get_session(
             app_name=app_name,
             user_id=user_id,
@@ -212,55 +306,70 @@ async def main():
                 output_dir,
             )
 
-    # 8. 정상적으로 실행을 마친 경우 결과를 검사합니다.
-    if updated_session is None:
-        raise ValueError("실행 결과 세션을 찾을 수 없습니다.")
+        benchmark_metrics = {
+            "response_time_sec": round(
+                response_time_sec,
+                3,
+            ),
+            "llm_usage_event_count":
+                llm_usage_event_count,
+            "gemini_input_tokens":
+                api_usage.gemini_input_tokens,
+            "gemini_output_tokens":
+                api_usage.gemini_output_tokens,
+            "gemini_total_tokens":
+                api_usage.gemini_total_tokens,
+            "search_call_count":
+                api_usage.tavily_search_calls,
+            "page_read_count":
+                api_usage.tavily_extract_calls,
+            "final_candidate_count":
+                final_candidate_count,
+            "execution_success":
+                execution_success,
+            "error_type":
+                error_type,
+            "error_message":
+                error_message,
+        }
 
+        benchmark_path = (
+            output_dir / "benchmark_metrics.json"
+        )
 
-    required_outputs = (
-        "generated_queries",
-        "search_results",
-        "extracted_candidates",
-        "deduplicated_candidates",
-        "initial_assessments",
-        "initial_review_results",
-        "review_candidates",
-        "follow_up_targets",
-        "follow_up_plan",
-        "follow_up_results",
-        "reassessment_candidates",
-        "reassessments",
-        "final_results",
-        "initial_quality_audit",
-        "follow_up_quality_audit",
-    )
+        benchmark_path.write_text(
+            json.dumps(
+                benchmark_metrics,
+                ensure_ascii=False,
+                indent=2,
+            ),
+            encoding="utf-8",
+        )
 
+        print(
+            f"전체 응답 시간: "
+            f"{response_time_sec:.3f}초"
+        )
 
-    # LLM이 직접 작성한 결과는 코드 블록이 붙을 수 있습니다.
-    model_output_keys = {
-        "generated_queries",
-        "extracted_candidates",
-        "initial_assessments",
-        "follow_up_plan",
-        "reassessments",
-        "initial_quality_audit",
-        "follow_up_quality_audit",
-    }
+        print(
+            "Benchmark metrics:",
+            benchmark_path,
+        )
 
-    for key in required_outputs:
-        value = updated_session.state.get(key)
+        print(
+            "결과 폴더:",
+            output_dir,
+        )
 
-        if not isinstance(value, str) or not value.strip():
-            raise ValueError(f"{key} 결과가 없습니다.")
-
-        if key in model_output_keys:
-            parse_json_output(value)
-        else:
-            json.loads(value)
-
-    final_data = json.loads(updated_session.state["final_results"])
-    print(f"최종 검토 후보: {len(final_data['candidates'])}곳")
-    print("결과 폴더:", output_dir)
-
+        if execution_success:
+            print(
+                f"최종 검토 후보: "
+                f"{final_candidate_count}곳"
+            )
 if __name__ == "__main__":
-    asyncio.run(main())
+    region = input("검색 지역을 입력하세요: ").strip()
+
+    if not region:
+        raise ValueError("검색 지역이 비어 있습니다.")
+
+    asyncio.run(main(region))

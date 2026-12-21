@@ -104,7 +104,7 @@ from pathlib import Path
 base_dir = Path(__file__).parent
 
 with open(
-    base_dir / "test_reviewer_challenge_expected.json",
+    base_dir / "experiments" / "examples" / "test_reviewer_challenge_expected.json",
     "r",
     encoding="utf-8",
 ) as file:

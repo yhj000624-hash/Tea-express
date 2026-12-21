@@ -77,9 +77,20 @@ def decide_candidate(candidate, reviews, required_criteria=None):
         for item in reviewed_evaluations
     )
 
+    has_mismatch = any(
+    item["source_verification_status"] == "mismatch"
+    for item in reviewed_evaluations
+    )
+
+    all_unknown = all(
+    item["effective_status"] == "unknown"
+    for item in reviewed_evaluations
+    )
+
+    
     if required_failed:
         recommendation_status = "excluded"
-    elif required_unresolved or issues:
+    elif required_unresolved or issues or has_mismatch or all_unknown:
         recommendation_status = "unresolved"
     else:
         recommendation_status = "eligible"

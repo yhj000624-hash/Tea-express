@@ -1,6 +1,7 @@
 
 import asyncio
 import copy
+from unittest import result
 from unittest.mock import patch
 
 from main_orchestrator import run_pipeline
@@ -74,6 +75,7 @@ async def fake_runner(agent, input_data, stage_name):
             "atmosphere": ["quiet"],
             "companions": [],
             "preferences": [],
+            "preferred_criteria": [],
         }
 
 
@@ -114,13 +116,23 @@ async def main():
         "reviewer",
     ], f"Unexpected call order: {CALL_ORDER}"
 
-    assert result["status"] == "success", result
+    assert result["status"] == "partial", result
     assert len(result["candidates"]) == 1
+
+    assert result["candidates"][0]["recommendation_status"] == "unresolved"
+
+    assert result["ranked_candidates"] == []
+
+    assert result["candidates"][0]["recommendation_status"] == "unresolved"
+    assert result["ranked_candidates"] == []
 
     print("[PASS] Intent -> Search -> Evaluation -> Reviewer execution order")
     print("[PASS] Source verification handles missing evidence")
     print("[PASS] Pipeline output structure")
     print("\n[ALL MAIN ORCHESTRATOR TESTS PASSED]")
+
+async def test_main_orchestrator():
+    await main()
 
 
 if __name__ == "__main__":

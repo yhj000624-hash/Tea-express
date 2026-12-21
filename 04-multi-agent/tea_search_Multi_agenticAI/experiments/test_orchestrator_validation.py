@@ -6,7 +6,7 @@ from pathlib import Path
 from orchestrator_validation import validate_pipeline_results
 
 
-BASE_DIR = Path(__file__).parent
+BASE_DIR = Path(__file__).parent / "examples"
 
 
 def load_json(filename):

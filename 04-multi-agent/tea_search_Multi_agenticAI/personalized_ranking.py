@@ -63,3 +63,31 @@ def calculate_candidate_score(candidate, weights):
             score += weight
 
     return round(score, 4)
+
+
+# 후보 필터링 및 정렬 함수 구현
+#1. 사용자 선호 조건을 받아 가중치를 계산한다.
+#2. eligible 상태인 후보만 선택한다.
+#3. 각 후보의 점수를 계산한다.
+#4. 점수가 높은 순서대로 정렬한다.
+#5. 정렬된 후보 목록을 반환한다.
+def rank_candidates(candidates, preferred_criteria=None):
+    weights = calculate_weights(preferred_criteria)
+    ranked_candidates = []
+
+    for candidate in candidates:
+        if candidate.get("recommendation_status") != "eligible":
+            continue
+
+        score = calculate_candidate_score(candidate, weights)
+
+        ranked_candidates.append({
+            **candidate,
+            "ranking_score": score,
+        })
+
+    return sorted(
+        ranked_candidates,
+        key=lambda item: item["ranking_score"],
+        reverse=True,
+    )

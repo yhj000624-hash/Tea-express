@@ -2,7 +2,7 @@
 import asyncio
 
 from main_orchestrator import run_pipeline
-
+from intent_analysis import validate_search_intent
 
 async def test_intent_handoff():
     """Valid Intent must be passed to Search Agent."""
@@ -16,6 +16,7 @@ async def test_intent_handoff():
         "atmosphere": ["quiet"],
         "companions": ["friend"],
         "preferences": [],
+        "preferred_criteria": ["korean_tea_learning"],
     }
 
     async def fake_runner(agent, input_data, stage_name):
@@ -183,6 +184,38 @@ async def main():
 
     print("\n[ALL INTENT INTEGRATION TESTS PASSED]")
 
+def test_preferred_criteria_validation():
+    intent = {
+        "location": "Seoul",
+        "activities": [],
+        "atmosphere": [],
+        "companions": [],
+        "preferences": [],
+        "preferred_criteria": [],
+    }
+
+    # Case 1: No preference
+    assert validate_search_intent(intent) == []
+
+    # Case 2: Valid criteria
+    intent["preferred_criteria"] = ["rest", "tea_expertise"]
+    assert validate_search_intent(intent) == []
+
+    # Case 3: Invalid criterion
+    intent["preferred_criteria"] = ["invalid_criterion"]
+    assert validate_search_intent(intent)
+
+    # Case 4: Duplicate criteria
+    intent["preferred_criteria"] = ["rest", "rest"]
+    assert validate_search_intent(intent)
+
+    # Case 5: Invalid data type
+    intent["preferred_criteria"] = "rest"
+    assert validate_search_intent(intent)
+
+    # Case 6: Missing field
+    del intent["preferred_criteria"]
+    assert validate_search_intent(intent)
 
 if __name__ == "__main__":
     asyncio.run(main())

@@ -1,7 +1,17 @@
 
 import json
 import re
+import time
+
+benchmark_usage = {
+    "llm_usage_event_count": 0,
+    "gemini_input_tokens": 0,
+    "gemini_output_tokens": 0,
+    "gemini_total_tokens": 0,
+}
+
 from uuid import uuid4
+from personalized_ranking import rank_candidates
 
 from google.adk.runners import Runner
 from google.adk.sessions import InMemorySessionService
@@ -80,6 +90,47 @@ async def run_agent(agent, input_data, stage_name):
         session_id=session_id,
         new_message=message,
     ):
+        usage = getattr(event, "usage_metadata", None)
+
+        if usage is not None:
+            benchmark_usage["llm_usage_event_count"] += 1
+
+            input_tokens = (
+                getattr(
+                    usage,
+                    "prompt_token_count",
+                    0,
+                )
+                or 0
+            )
+
+            output_tokens = (
+                getattr(
+                    usage,
+                    "candidates_token_count",
+                    None,
+                )
+                or getattr(
+                    usage,
+                    "response_token_count",
+                    0,
+                )
+                or 0
+            )
+
+            total_tokens = (
+                getattr(
+                    usage,
+                    "total_token_count",
+                    0,
+                )
+                or 0
+            )
+
+            benchmark_usage["gemini_input_tokens"] += input_tokens
+            benchmark_usage["gemini_output_tokens"] += output_tokens
+            benchmark_usage["gemini_total_tokens"] += total_tokens
+
         if event.is_final_response():
             if event.content and event.content.parts:
                 final_text = "".join(
@@ -374,10 +425,17 @@ async def _run_pipeline(
     else:
         status = "success"
 
+    # 8. Personalized Ranking
+    ranked_candidates = rank_candidates(
+        candidates,
+        intent_result["preferred_criteria"],
+    )
+
     return {
         "status": status,
         "user_request": user_request,
         "candidates": candidates,
+        "ranked_candidates": ranked_candidates,
         "errors": [],
     }
 
@@ -388,14 +446,63 @@ async def run_pipeline(
 ):
     """검색 예산을 활성화하고 전체 파이프라인을 실행합니다."""
 
+    from tools import collected_sources
+
+    # 이전 실행의 source가 다음 benchmark run에 남지 않도록 초기화
+    collected_sources.clear()
+
+    # 이전 실행의 LLM usage 초기화
+    benchmark_usage["llm_usage_event_count"] = 0
+    benchmark_usage["gemini_input_tokens"] = 0
+    benchmark_usage["gemini_output_tokens"] = 0
+    benchmark_usage["gemini_total_tokens"] = 0
+
+    start_time = time.perf_counter()
+
     budget = ExecutionBudget()
     token = activate_tool_budget(budget)
 
     try:
-        return await _run_pipeline(
+        result = await _run_pipeline(
             user_request,
             agent_runner=agent_runner,
             budget=budget,
         )
+
+        end_time = time.perf_counter()
+        response_time_sec = end_time - start_time
+
+        retry_count = sum(
+            max(0, attempts - 1)
+            for attempts in budget.agent_attempts.values()
+        )
+
+        result["benchmark_metrics"] = {
+            "response_time_sec": round(
+                response_time_sec,
+                3,
+            ),
+            "llm_usage_event_count":
+                benchmark_usage["llm_usage_event_count"],
+            "gemini_input_tokens":
+                benchmark_usage["gemini_input_tokens"],
+            "gemini_output_tokens":
+                benchmark_usage["gemini_output_tokens"],
+            "gemini_total_tokens":
+                benchmark_usage["gemini_total_tokens"],
+            "search_call_count":
+                budget.search_calls,
+            "page_read_count":
+                budget.page_reads,
+            "agent_attempts":
+                dict(budget.agent_attempts),
+            "retry_count":
+                retry_count,
+            "execution_success":
+                result.get("status") != "error",
+        }
+
+        return result
+
     finally:
         deactivate_tool_budget(token)

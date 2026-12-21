@@ -1,7 +1,6 @@
 
 import asyncio
 from unittest import result
-from unittest import result
 
 from main_orchestrator import run_pipeline
 from orchestrator_tool_budget import (
@@ -28,6 +27,7 @@ async def failing_runner(agent, input_data, stage_name):
             "atmosphere": [],
             "companions": [],
             "preferences": [],
+            "preferred_criteria": [],
         }
 
     if stage_name == "search":
@@ -45,6 +45,7 @@ async def empty_search_runner(agent, input_data, stage_name):
             "atmosphere": [],
             "companions": [],
             "preferences": [],
+            "preferred_criteria": [],
         }
 
     if stage_name == "search":

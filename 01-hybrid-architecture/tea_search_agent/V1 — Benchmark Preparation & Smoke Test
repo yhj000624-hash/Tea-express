@@ -1,0 +1,115 @@
+### 1. Purpose
+
+The purpose of this step was to prepare V1 (Hybrid Architecture) for the V1–V4 comparative benchmark without changing its original architecture or recommendation logic.
+
+Only minimal instrumentation was added to allow standardized user input and performance measurement.
+
+---
+
+### 2. Changes Made for Benchmarking
+
+**Modified file:** `tea_search_agent/run_collection.py`
+
+The following benchmark-related modifications were added:
+
+- Replaced the hard-coded location/request with an externally supplied `user_request`.
+- Added total response-time measurement using `time.perf_counter()`.
+- Added Gemini usage tracking from ADK `usage_metadata`.
+- Added separate counters for:
+    - Initial `search_places` calls
+    - `follow_up_search` calls
+    - `follow_up_read_page` calls
+- Added `benchmark_metrics` to the final saved JSON output.
+
+The original V1 search, evaluation, follow-up, deduplication, and ranking logic was not intentionally changed.
+
+---
+
+### 3. Smoke Test Configuration
+
+**Version:** V1 — Hybrid Architecture
+
+**Test Type:** Smoke Test / Instrumentation Validation
+
+**Purpose:** Verify that V1 executes successfully after instrumentation and that benchmark metrics are correctly collected.
+
+**Test Query:**
+
+> 인사동에서 차를 마시면서 전시나 전통 문화를 함께 즐길 수 있는 곳을 찾고 싶어요.
+> 
+
+**Execution command:**
+
+`python -m tea_search_agent.run_collection`
+
+**Model:** Gemini 3.6 Flash
+
+**Search API:** Tavily
+
+This execution used live Gemini and Tavily APIs rather than mocked responses.
+
+---
+
+### 4. Smoke Test Result
+
+**Execution Success:** Yes
+
+| Metric | Result |
+| --- | --- |
+| Response Time | 47.211 sec |
+| LLM Usage Events | 3 |
+| Gemini Input Tokens | 24,437 |
+| Gemini Output Tokens | 3,021 |
+| Gemini Total Tokens | 33,731 |
+| Initial Search Calls | 4 |
+| Follow-up Search Calls | 1 |
+| Follow-up Page Read Calls | 0 |
+| Total Follow-up Calls | 1 |
+| Final Candidate Count | 7 |
+
+The execution followed the expected V1 tool pattern:
+
+- `search_places`: 4 calls
+- `follow_up_search`: 1 call
+- `follow_up_read_page`: 0 calls
+
+Seven candidates remained after deduplication and ranking.
+
+---
+
+### 5. Instrumentation Validation
+
+The smoke test confirmed that:
+
+- External benchmark queries can be provided successfully.
+- The V1 pipeline still completes successfully after instrumentation.
+- Response time is recorded.
+- Gemini token usage is captured.
+- Search and follow-up tool calls are counted separately.
+- Benchmark metrics are stored in the final candidate JSON.
+
+Therefore, the V1 instrumentation is considered ready for the main benchmark experiment.
+
+---
+
+### 6. Important Interpretation Notes
+
+This execution is **only a smoke test** and will not be included when calculating the final V1 average performance.
+
+`llm_usage_event_count = 3` was observed in this run. For now, this metric is recorded as **LLM Usage Events** rather than definitively labeled as **LLM Call Count**. Its interpretation will be checked against the instrumentation behavior of V2, V3, and V4 before the final comparison metric is defined.
+
+The reported Gemini total token count is taken directly from Gemini/ADK usage metadata. It should not be manually recalculated as only input tokens + output tokens.
+
+The measured response time of 47.211 seconds represents this single execution only and should not be interpreted as the average latency of V1.
+
+---
+
+### 7. Status
+
+**V1 Benchmark Preparation:** Completed
+
+**V1 Smoke Test:** Passed
+
+**Ready for Main Benchmark:** Yes
+
+Next step: prepare and validate benchmark instrumentation for V2.

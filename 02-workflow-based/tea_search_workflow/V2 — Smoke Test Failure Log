@@ -1,0 +1,142 @@
+## V2 — Benchmark Preparation & Smoke Test
+
+### 1. Purpose
+
+The purpose of this step was to prepare V2 (Workflow-based Architecture) for the V1–V4 comparative benchmark while preserving its original workflow logic.
+
+Only minimal benchmark instrumentation was added.
+
+---
+
+### 2. Benchmark-related Changes
+
+**Modified file:** `tea_search_workflow/run_collection.py`
+
+The following changes were made:
+
+- Replaced the hard-coded region with an externally supplied `region`.
+- Added total response-time measurement using `time.perf_counter()`.
+- Added `llm_usage_event_count`.
+- Reused the existing `api_usage` tracker for:
+  - Gemini input tokens
+  - Gemini output tokens
+  - Gemini total tokens
+  - Tavily search calls
+  - Tavily extract/page-read calls
+- Added execution success/failure tracking.
+- Added error type and error message recording.
+- Added `benchmark_metrics.json`.
+- Modified the execution flow so benchmark metrics are saved even when the workflow fails.
+- Reset API usage counters at the beginning of each run to avoid cross-run contamination.
+
+The original V2 search, assessment, validation, follow-up, and workflow logic was not intentionally changed.
+
+---
+
+### 3. Smoke Test Configuration
+
+**Version:** V2 — Workflow-based Architecture  
+**Test Type:** Smoke Test / Instrumentation Validation  
+**Input Region:** `인사동`  
+**Execution Command:** `python -m tea_search_workflow.run_collection`
+
+The run used live Gemini and Tavily APIs.
+
+---
+
+### 4. Smoke Test Result
+
+**Execution Success:** No
+
+| Metric | Result |
+|---|---:|
+| Response Time | 133.642 sec |
+| LLM Usage Events | 4 |
+| Gemini Input Tokens | 31,379 |
+| Gemini Output Tokens | 15,556 |
+| Gemini Total Tokens | 60,893 |
+| Search Calls | 4 |
+| Page Reads | 0 |
+| Final Candidate Count | N/A |
+| Error Type | ValueError |
+| Error Message | `unknown / none의 evidence_id는 null이어야 합니다.` |
+
+---
+
+### 5. Execution Progress Before Failure
+
+Before the failure, the workflow successfully completed several stages:
+
+- Query generation
+- Four S2–S5 searches
+- Candidate generation
+- Deduplication
+- Initial quality evaluation
+- Initial assessment generation
+
+The run produced 12 deduplicated candidates before the validation failure occurred.
+
+---
+
+### 6. Failure Point
+
+The workflow failed during the initial assessment ID resolution/validation stage.
+
+The error was:
+
+`ValueError: unknown / none의 evidence_id는 null이어야 합니다.`
+
+This indicates that an assessment with status `unknown` or `none` contained an `evidence_id`, while V2 requires such assessments to have `evidence_id = null`.
+
+---
+
+### 7. Interpretation
+
+This failure is treated as a behavioral result of the original V2 workflow rather than a benchmark instrumentation error.
+
+The V2 architecture applies deterministic validation rules to LLM-generated assessment outputs. When the generated output violated the expected evidence-linking rule, the workflow terminated instead of continuing with an invalid assessment.
+
+The validation rule was not weakened or bypassed for the benchmark.
+
+---
+
+### 8. Instrumentation Validation
+
+The smoke test confirmed that benchmark instrumentation works correctly even when execution fails.
+
+The system successfully recorded:
+
+- Response time
+- LLM usage events
+- Gemini token usage
+- Search API calls
+- Page-read calls
+- Execution success status
+- Error type
+- Error message
+
+Intermediate workflow outputs and API usage data were also saved.
+
+Therefore, the V2 benchmark instrumentation is considered ready for the main experiment.
+
+---
+
+### 9. Important Notes
+
+This result is a **smoke test only** and should not be included in the final V1–V4 benchmark averages.
+
+`final_candidate_count` is recorded as N/A rather than 0 because the workflow did not reach the final result stage.
+
+`llm_usage_event_count = 4` is currently recorded as an observed usage-event count. Its final interpretation as LLM Call Count will be confirmed after comparing the same instrumentation behavior across V1–V4.
+
+The response time of 133.642 seconds represents this single failed execution only and should not be interpreted as the average latency of V2.
+
+---
+
+### 10. Status
+
+**V2 Benchmark Preparation:** Completed  
+**V2 Smoke Test:** Failed due to original workflow validation  
+**Benchmark Instrumentation:** Passed  
+**Architecture Logic Changed:** No  
+**Ready for Main Benchmark:** Yes

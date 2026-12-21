@@ -19,7 +19,7 @@ Extract the following fields:
    - korean_tea_learning
    - korean_tea_experience
    - guided_tasting
-   - tea_walk
+   - tea_walkx
    - tea_exhibition_craft
 
 3. atmosphere:
@@ -45,6 +45,31 @@ Extract the following fields:
    - affordable
    - wheelchair accessible
 
+   
+#Intent Agent의 프롬프트를 수정하여 preferred_criteria를 직접 반환하도록 구현
+
+6. preferred_criteria:
+   Ranking criteria that match the user's explicitly stated intent.
+   Select only from the following allowed criteria:
+
+   - tea_walk
+   - tea_exhibition_craft
+   - rest
+   - conversation_company
+   - korean_tea_learning
+   - korean_tea_experience
+   - tea_expertise
+   - guided_tasting
+
+   Examples:
+   - A place to relax -> rest
+   - A place to talk with friends -> conversation_company
+   - Learning about Korean tea -> korean_tea_learning
+   - Professional tea knowledge -> tea_expertise
+
+   Do not infer unsupported preferences.
+   Use an empty list if no ranking criteria can be identified.
+
 Rules:
 - Extract only information supported by the user request.
 - Do not invent missing preferences or locations.
@@ -62,7 +87,8 @@ Required JSON structure:
   "activities": [],
   "atmosphere": [],
   "companions": [],
-  "preferences": []
+  "preferences": [],
+  "preferred_criteria": []
 }
 """
 

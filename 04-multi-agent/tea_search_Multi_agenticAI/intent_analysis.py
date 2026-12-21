@@ -1,4 +1,5 @@
 from dataclasses import dataclass, field
+from personalized_ranking import CRITERIA
 
 
 @dataclass
@@ -8,7 +9,7 @@ class SearchIntent:
     atmosphere: list[str] = field(default_factory=list)
     companions: list[str] = field(default_factory=list)
     preferences: list[str] = field(default_factory=list)
-
+    preferred_criteria: list[str] = field(default_factory=list)
     def to_dict(self) -> dict:
         return {
             "location": self.location,
@@ -16,6 +17,7 @@ class SearchIntent:
             "atmosphere": self.atmosphere,
             "companions": self.companions,
             "preferences": self.preferences,
+            "preferred_criteria": self.preferred_criteria,
         }
 
 
@@ -31,6 +33,7 @@ def validate_search_intent(intent: dict) -> list[str]:
         "atmosphere",
         "companions",
         "preferences",
+        "preferred_criteria",
     ]
 
     for field_name in required_fields:
@@ -74,4 +77,15 @@ def validate_search_intent(intent: dict) -> list[str]:
                 f"{field_name} contains duplicate values"
             )
 
+    if not errors:
+        unknown_criteria = (
+            set(intent["preferred_criteria"]) - set(CRITERIA)
+        )
+
+        if unknown_criteria:
+            errors.append(
+                f"Unknown ranking criteria: {sorted(unknown_criteria)}"
+            )
+
+    return errors
     return errors

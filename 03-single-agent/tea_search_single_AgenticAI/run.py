@@ -1,6 +1,7 @@
 import asyncio
 import copy
 import json
+import time
 from collections import Counter
 from datetime import datetime
 from pathlib import Path
@@ -507,7 +508,15 @@ def make_retry_message(errors):
     )
 
 
-async def main():
+async def main(scenario: str):
+
+    start_time = time.perf_counter()
+
+    main_llm_usage_event_count = 0
+    main_gemini_input_tokens = 0
+    main_gemini_output_tokens = 0
+    main_gemini_total_tokens = 0
+
     import validation
     from dotenv import load_dotenv
     from google.adk.runners import Runner
@@ -560,7 +569,12 @@ async def main():
     ),
     }
 
-    scenario = "S2"
+    if scenario not in GOALS:
+        raise ValueError(
+            f"지원하지 않는 scenario입니다: {scenario}. "
+            f"가능한 값: {', '.join(GOALS)}"
+        )
+
 
     goal = (
         f"현재 사용자 시나리오는 {scenario}입니다. "
@@ -607,6 +621,47 @@ async def main():
                 session_id=SESSION_ID,
                 new_message=message,
             ):
+                usage = getattr(event, "usage_metadata", None)
+
+                if usage is not None:
+                    main_llm_usage_event_count += 1
+
+                    input_tokens = (
+                        getattr(
+                            usage,
+                            "prompt_token_count",
+                            0,
+                        )
+                        or 0
+                    )
+
+                    output_tokens = (
+                        getattr(
+                            usage,
+                            "candidates_token_count",
+                            None,
+                        )
+                        or getattr(
+                            usage,
+                            "response_token_count",
+                            0,
+                        )
+                        or 0
+                    )
+
+                    total_tokens = (
+                        getattr(
+                            usage,
+                            "total_token_count",
+                            0,
+                        )
+                        or 0
+                    )
+
+                    main_gemini_input_tokens += input_tokens
+                    main_gemini_output_tokens += output_tokens
+                    main_gemini_total_tokens += total_tokens
+                
                 for call in event.get_function_calls() or []:
                     print(f"[TOOL CALL] {call.name}")
                     tracker.call(call)
@@ -741,6 +796,32 @@ async def main():
                 "runtime_error": runtime_error,
             },
         )
+
+        end_time = time.perf_counter()
+        response_time_sec = end_time - start_time
+
+        benchmark_metrics = {
+            "response_time_sec": round(response_time_sec, 3),
+            "main_llm_usage_event_count": main_llm_usage_event_count,
+            "main_gemini_input_tokens": main_gemini_input_tokens,
+            "main_gemini_output_tokens": main_gemini_output_tokens,
+            "main_gemini_total_tokens": main_gemini_total_tokens,
+            "reviewer_call_count": tracker.reviewer_call_count,
+            "search_call_count": tracker.tool_call_counts.get("search_places", 0),
+            "page_read_count": tracker.tool_call_counts.get("read_page", 0),
+            "retry_count": max(0, len(attempt_log) - 1),
+            "execution_success": False,
+            "runtime_error": runtime_error,
+            "final_error_count": len(final_errors),
+        }
+
+        save_json(
+            output_dir / f"benchmark_metrics_{run_id}.json",
+            benchmark_metrics,
+        )
+
+        print(f"[RESPONSE TIME] {response_time_sec:.3f} sec")
+
         return 1
 
     if runtime_error:
@@ -853,9 +934,69 @@ async def main():
     print("[TOOL USAGE]", tracker.tool_call_counts)
     print("[REVIEWER CALL COUNT]", tracker.reviewer_call_count)
 
+    end_time = time.perf_counter()
+    response_time_sec = end_time - start_time
+
+    execution_success = not bool(final_errors or runtime_error)
+
+    benchmark_metrics = {
+        "response_time_sec": round(response_time_sec, 3),
+
+        "main_llm_usage_event_count":
+            main_llm_usage_event_count,
+
+        "main_gemini_input_tokens":
+            main_gemini_input_tokens,
+
+        "main_gemini_output_tokens":
+            main_gemini_output_tokens,
+
+        "main_gemini_total_tokens":
+            main_gemini_total_tokens,
+
+        "reviewer_call_count":
+            tracker.reviewer_call_count,
+
+        "search_call_count":
+            tracker.tool_call_counts.get(
+                "search_places", 0
+            ),
+
+        "page_read_count":
+            tracker.tool_call_counts.get(
+                "read_page", 0
+            ),
+
+        "retry_count":
+            max(0, len(attempt_log) - 1),
+
+        "execution_success":
+            execution_success,
+
+        "runtime_error":
+            runtime_error,
+
+        "final_error_count":
+            len(final_errors),
+    }
+
+    save_json(
+        output_dir / f"benchmark_metrics_{run_id}.json",
+        benchmark_metrics,
+    )
+
+    print(
+        f"[RESPONSE TIME] "
+        f"{response_time_sec:.3f} sec"
+    )
+
     return 1 if final_errors or runtime_error else 0
 
 
 if __name__ == "__main__":
-    raise SystemExit(asyncio.run(main()))
+    scenario = input("시나리오를 입력하세요 (S2/S3/S4/S5): ").strip().upper()
 
+    if not scenario:
+        raise ValueError("시나리오가 비어 있습니다.")
+
+    raise SystemExit(asyncio.run(main(scenario)))

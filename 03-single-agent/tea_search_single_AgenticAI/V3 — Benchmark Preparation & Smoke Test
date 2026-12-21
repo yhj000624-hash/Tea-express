@@ -1,0 +1,127 @@
+## V3 — Benchmark Preparation & Smoke Test
+
+### 1. Purpose
+
+The purpose of this step was to prepare V3 (Single-Agent Architecture with reviewer-based guardrails) for the V1–V4 comparative benchmark while preserving its original execution and validation logic.
+
+Only benchmark-related input parameterization and instrumentation were added.
+
+---
+
+### 2. Benchmark-related Changes
+
+**Modified file:** `run.py`
+
+The following changes were made:
+
+- Replaced the hard-coded scenario (`S2`) with an externally supplied scenario.
+- Added total response-time measurement using `time.perf_counter()`.
+- Added Main Agent LLM usage-event tracking.
+- Added Main Agent Gemini token usage tracking.
+- Reused the existing `ReviewTracker` for:
+  - Search call count
+  - Page-read call count
+  - Reviewer call count
+- Added retry-count recording.
+- Added benchmark metric output for both successful and failed executions.
+
+The original V3 search, reviewer, retry, source-verification, validation, and recommendation logic was not intentionally changed.
+
+---
+
+### 3. Smoke Test Configuration
+
+**Version:** V3 — Single-Agent Architecture  
+**Test Type:** Smoke Test / Instrumentation Validation  
+**Scenario:** S2  
+**Execution Command:** `python .\run.py`
+
+The run used live Gemini and Tavily APIs.
+
+---
+
+### 4. Smoke Test Result
+
+**Execution Success:** Yes
+
+| Metric | Result |
+|---|---:|
+| Response Time | 295.127 sec |
+| Main LLM Usage Events | 15 |
+| Main Gemini Input Tokens | 561,328 |
+| Main Gemini Output Tokens | 19,133 |
+| Main Gemini Total Tokens | 601,191 |
+| Reviewer Calls | 5 |
+| Search Calls | 3 |
+| Page Reads | 4 |
+| Retry Count | 2 |
+| Final Error Count | 0 |
+
+---
+
+### 5. Retry and Validation Behavior
+
+The execution required three total attempts:
+
+- Attempt 1: 5 verification issues
+- Attempt 2: 1 verification issue
+- Attempt 3: 0 verification issues
+
+The final attempt successfully passed all validation checks.
+
+Observed issues included:
+
+- Source evidence remaining `summary_only`
+- Final evaluation differing from Reviewer input
+
+Additional page reads and Reviewer calls were used during retries to resolve these issues.
+
+---
+
+### 6. Final Result
+
+Three candidates were fully verified and recommended:
+
+1. 경인미술관 전통다원
+2. 아름다운 차박물관
+3. 뜰과다원
+
+No recommendations remained in the not-fully-verified group.
+
+---
+
+### 7. Interpretation
+
+This smoke test demonstrates that V3's retry and reviewer mechanisms were able to reduce the number of validation issues from 5 to 0 within the configured retry budget.
+
+However, this observation is based on a single smoke-test execution and should not be generalized as evidence that V3 is more reliable than other architectures.
+
+The relatively high response time and token usage observed in this run may be associated with multiple LLM interactions, reviewer calls, page reads, and two retries. The main benchmark experiment is required before drawing comparative conclusions.
+
+---
+
+### 8. LLM Call Interpretation Note
+
+`main_llm_usage_event_count = 15` and `reviewer_call_count = 5` are recorded separately.
+
+Reviewer calls involve an auxiliary Gemini-based reviewer, so they should not be merged blindly with Main Agent usage events until the relationship between usage events and actual model API calls is confirmed consistently across V1–V4.
+
+---
+
+### 9. Important Notes
+
+This result is a **smoke test only** and should not be included in the final V1–V4 benchmark averages.
+
+The response time of 295.127 seconds represents this single execution only.
+
+The token values are recorded directly from available usage metadata and should not be interpreted as estimated financial cost without applying the appropriate API pricing.
+
+---
+
+### 10. Status
+
+**V3 Benchmark Preparation:** Completed  
+**V3 Smoke Test:** Passed  
+**Benchmark Instrumentation:** Passed  
+**Architecture Logic Changed:** No  
+**Ready for Main Benchmark:** Yes
