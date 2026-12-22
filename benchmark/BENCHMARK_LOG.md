@@ -1,5 +1,7 @@
 # Tea-Express V1–V4 Benchmark Log
 
+**English** | [한국어](./BENCHMARK_LOG.ko.md)
+
 ## Progress
 
 - Benchmark runs completed: **20 / 20**
