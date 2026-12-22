@@ -262,6 +262,35 @@ V2와 V4는 테스트 구성 및 검증 목적이 서로 다르므로 테스트 
 
 상세 결과: [V4 테스트 결과](04-multi-agent/TEST_RESULTS.ko.md)
 
+## 10.1 V1–V4 Benchmark 결과
+
+Easy, Medium, Hard 난이도가 섞인 동일 의미의 query 5개를 사용하여 네 가지 아키텍처를 비교했습니다. 실패한 실행도 결과에 포함하고 smoke test는 제외했으며, 최종 생성된 추천 61개는 시스템 내부 평가가 아닌 공통 external requirements를 기준으로 채점했습니다.
+
+| Version | Non-error execution | 평균 응답시간 | 평균 관측 토큰 | Supported Pass | Supported Pass가 1개 이상인 Case |
+|---|---:|---:|---:|---:|---:|
+| V1 Hybrid | 5/5 (100%) | 49.963초 | 36,333 | 20/41 (48.8%) | 5/5 |
+| V2 Workflow | 2/5 (40%) | 202.334초 | 89,233 | 1/7 (14.3%) | 1/5 |
+| V3 Single-Agent | 5/5 (100%) | 231.267초 | 554,793* | 7/11 (63.6%) | 4/5 |
+| V4 Multi-Agent | 2/5 (40%) | 88.030초** | 83,899 | 2/2 (100%) | 2/5 |
+
+\* V3의 토큰 수는 관측 가능한 Main Agent 사용량입니다. 측정되지 않은 Reviewer 토큰은 추정하지 않았습니다.
+\** V4의 전체 실행 평균에는 조기 실패가 포함되어 있습니다. 오류 없이 반환된 두 실행도 모두 최종 pipeline status가 `partial`이었습니다.
+
+주요 결과:
+
+- **V1**은 가장 빠르고 실행 안정성이 높은 high-recall baseline이었지만, 근거가 부족하거나 조건과 충돌하는 추천 비율이 더 높았습니다.
+- **V2**는 현재 설정에서 실행 안정성과 외부 근거로 확인된 추천 산출량이 가장 낮았습니다.
+- **V3**는 높은 토큰 비용이 필요했지만 실행 안정성, 외부 조건 충족률, query coverage 간 가장 좋은 균형을 보였습니다.
+- **V4**는 실제 추천을 생성한 경우 높은 정밀도를 보였지만, 검색 예산 및 validation 실패로 end-to-end coverage가 제한되었습니다.
+
+현재 결과를 기준으로 **근거 중심 최종 추천에는 V3**, **빠른 후보 탐색에는 V1**이 가장 적합합니다. V4는 guardrail을 약화하지 않고 budget robustness를 개선한 후 정밀도 중심 구조로 다시 평가할 가치가 있습니다.
+
+- [전체 Benchmark 보고서](benchmark/V1_V4_BENCHMARK_REPORT.md)
+- [실행별 측정 결과](benchmark/benchmark_run_log.csv)
+- [External scoring 요약](benchmark/external_scoring/final/external_scoring_by_version.csv)
+
+> Supported Pass 비율은 실제로 생성된 추천만을 분모로 계산했습니다. 따라서 execution success 및 case coverage와 함께 해석해야 합니다. 또한 각 version–case 조합은 한 번씩만 실행했으므로 반복 실행에 따른 분산은 측정하지 않았습니다.
+
 ## 11. 저장소 구조
 
 ```text

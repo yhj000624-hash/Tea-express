@@ -260,6 +260,35 @@ The V2 and V4 test results should not be directly compared as performance scores
 
 Detailed results: [V4 Test Results](04-multi-agent/TEST_RESULTS.md)
 
+## 10.1 V1–V4 Benchmark Results
+
+A controlled benchmark compared all four architectures using five meaning-equivalent queries across Easy, Medium, and Hard difficulty. Failed executions were retained, smoke tests were excluded, and 61 produced recommendations were assessed using common external requirements rather than each system's internal evaluation labels.
+
+| Version | Non-error execution | Avg. time | Avg. observed tokens | Supported Pass | Cases with ≥1 Supported Pass |
+|---|---:|---:|---:|---:|---:|
+| V1 Hybrid | 5/5 (100%) | 49.963 sec | 36,333 | 20/41 (48.8%) | 5/5 |
+| V2 Workflow | 2/5 (40%) | 202.334 sec | 89,233 | 1/7 (14.3%) | 1/5 |
+| V3 Single-Agent | 5/5 (100%) | 231.267 sec | 554,793* | 7/11 (63.6%) | 4/5 |
+| V4 Multi-Agent | 2/5 (40%) | 88.030 sec** | 83,899 | 2/2 (100%) | 2/5 |
+
+\* V3 token measurements cover observed Main Agent usage. Unmeasured Reviewer tokens were not estimated.
+\** V4's all-run average is reduced by early failures. Its two non-error runs both ended with a `partial` pipeline status.
+
+Key findings:
+
+- **V1** was the fastest and most stable high-recall baseline, but produced more unsupported or contradicted recommendations.
+- **V2** showed the lowest execution stability and the weakest externally supported yield under the tested configuration.
+- **V3** provided the strongest balance of execution reliability, externally supported quality, and query coverage, at substantially higher token cost.
+- **V4** showed high conditional precision on a very small output set, but search-budget and validation failures limited end-to-end coverage.
+
+The current default recommendation is **V3 for evidence-sensitive results** and **V1 for fast exploratory candidate discovery**. V4 remains promising for selective high-precision output after improving budget robustness without weakening its guardrails.
+
+- [Full benchmark report](benchmark/V1_V4_BENCHMARK_REPORT.md)
+- [Run-level metrics](benchmark/benchmark_run_log.csv)
+- [External scoring summary](benchmark/external_scoring/final/external_scoring_by_version.csv)
+
+> Supported Pass rates are conditional on recommendations actually produced. They must be interpreted together with execution success and case coverage. Each version–case combination was executed once, so run-to-run variance was not measured.
+
 ## 11. Repository Structure
 
 ```text
