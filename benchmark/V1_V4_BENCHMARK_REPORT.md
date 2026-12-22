@@ -1,5 +1,7 @@
 # Tea-Express V1–V4 Benchmark Report
 
+**English** | [한국어](./V1_V4_BENCHMARK_REPORT.ko.md)
+
 ## 1. Experimental design
 
 - Architectures: V1 Hybrid, V2 Workflow-based, V3 Single-Agent, V4 Multi-Agent
