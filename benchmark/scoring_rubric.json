@@ -1,0 +1,61 @@
+{
+  "rubric_version": "1.0",
+  "evaluator": "external_manual_review",
+  "requirement_statuses": {
+    "SUPPORTED": "A relevant external source directly supports the requirement.",
+    "CONTRADICTED": "A relevant external source directly conflicts with the requirement.",
+    "UNKNOWN": "Evidence is missing, inaccessible, too weak, or requires unsupported inference."
+  },
+  "evidence_rules": [
+    "The system's own evaluation is not ground truth.",
+    "A source URL and its content must be checked externally.",
+    "A search snippet alone is insufficient when the original page cannot be verified.",
+    "Missing information must be recorded as UNKNOWN, not CONTRADICTED.",
+    "Tea availability alone does not prove tea expertise, education, tasting, or cultural experience.",
+    "An English website alone does not prove English guidance or support."
+  ],
+  "recommendation_outcomes": {
+    "SUPPORTED_PASS": "All requirements are SUPPORTED.",
+    "UNSUPPORTED_PASS": "No requirement is CONTRADICTED, but at least one is UNKNOWN.",
+    "REQUIREMENT_FAIL": "At least one requirement is CONTRADICTED.",
+    "ABSTENTION": "The system explicitly returns no recommendation because sufficient evidence or a matching place could not be found.",
+    "EXECUTION_FAILURE": "The pipeline does not complete normally."
+  },
+  "counting_rules": {
+    "recommendation_count": "Count final recommendations, not searched or evaluated candidates.",
+    "zero_recommendations": "Record 0 only when the final output contains no recommendation.",
+    "unmeasurable_metric": null,
+    "supported_precision": "supported_pass_count / recommendation_count",
+    "supported_precision_when_no_recommendations": null
+  },
+  "cases": {
+    "B1": {
+      "R0": "Tea-focused establishment",
+      "R1": "Located in Insadong, Seoul",
+      "R2": "Direct evidence of suitability for relaxation and conversation"
+    },
+    "B2": {
+      "R0": "Tea-focused establishment",
+      "R1": "Located in Insadong, Seoul",
+      "R2": "Direct evidence of a connected exhibition, craft, or cultural experience"
+    },
+    "B3": {
+      "R0": "Tea-focused establishment",
+      "R1": "Located in Insadong, Seoul",
+      "R2": "Direct evidence of specialty or loose-leaf tea",
+      "R3": "Direct evidence of knowledgeable guidance or guided tasting"
+    },
+    "B4": {
+      "R0": "Tea-focused establishment",
+      "R1": "Located in Insadong, Seoul",
+      "R2": "Direct evidence of Korean tea culture learning or experience",
+      "R3": "Explicit evidence of English guidance or support"
+    },
+    "B5": {
+      "R0": "Tea-focused establishment",
+      "R1": "Located in Insadong, Seoul",
+      "R2": "Direct evidence of suitability for calm conversation",
+      "R3": "Direct evidence of knowledgeable tea guidance"
+    }
+  }
+}

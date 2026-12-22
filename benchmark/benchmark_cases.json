@@ -1,0 +1,87 @@
+{
+  "benchmark_id": "tea_express_v1_v4_comparison",
+  "benchmark_version": "1.0",
+  "total_cases": 5,
+  "target_versions": ["V1", "V2", "V3", "V4"],
+  "scoring_policy": {
+    "scoring_source": "external_evidence",
+    "requirement_statuses": [
+      "SUPPORTED",
+      "CONTRADICTED",
+      "UNKNOWN"
+    ],
+    "recommendation_outcomes": [
+      "SUPPORTED_PASS",
+      "UNSUPPORTED_PASS",
+      "REQUIREMENT_FAIL"
+    ],
+    "empty_result_outcome": "ABSTENTION",
+    "unmeasurable_value": null,
+    "smoke_tests_excluded": true
+  },
+  "test_cases": [
+    {
+      "id": "B1",
+      "difficulty": "easy",
+      "scenario": "S3",
+      "region": "Insadong, Seoul",
+      "query": "Find a tea-focused place in Insadong, Seoul where I can relax and have a conversation with a friend.",
+      "requirements": {
+        "R0": "Tea-focused establishment",
+        "R1": "Located in Insadong, Seoul",
+        "R2": "Evidence of a suitable environment for relaxation and conversation"
+      }
+    },
+    {
+      "id": "B2",
+      "difficulty": "medium",
+      "scenario": "S2",
+      "region": "Insadong, Seoul",
+      "query": "Find a tea-focused place in Insadong, Seoul that I can combine with an exhibition, craft, or cultural experience.",
+      "requirements": {
+        "R0": "Tea-focused establishment",
+        "R1": "Located in Insadong, Seoul",
+        "R2": "Evidence of a connected exhibition, craft, or cultural experience"
+      }
+    },
+    {
+      "id": "B3",
+      "difficulty": "medium",
+      "scenario": "S5",
+      "region": "Insadong, Seoul",
+      "query": "Find a tea-focused place in Insadong, Seoul where I can explore high-quality loose-leaf tea with knowledgeable guidance or tasting.",
+      "requirements": {
+        "R0": "Tea-focused establishment",
+        "R1": "Located in Insadong, Seoul",
+        "R2": "Evidence of specialty or loose-leaf tea",
+        "R3": "Evidence of knowledgeable guidance or guided tasting"
+      }
+    },
+    {
+      "id": "B4",
+      "difficulty": "hard",
+      "scenario": "S4",
+      "region": "Insadong, Seoul",
+      "query": "I am a foreign visitor looking for a tea-focused place in Insadong, Seoul where I can learn about or experience Korean tea culture, with evidence that English guidance or support is available.",
+      "requirements": {
+        "R0": "Tea-focused establishment",
+        "R1": "Located in Insadong, Seoul",
+        "R2": "Evidence of Korean tea culture learning or experience",
+        "R3": "Explicit evidence of English guidance or support"
+      }
+    },
+    {
+      "id": "B5",
+      "difficulty": "hard",
+      "scenario": "S3+S5",
+      "region": "Insadong, Seoul",
+      "query": "Find a tea-focused place in Insadong, Seoul where I can have a calm conversation with a friend and also receive knowledgeable guidance about the tea I am drinking.",
+      "requirements": {
+        "R0": "Tea-focused establishment",
+        "R1": "Located in Insadong, Seoul",
+        "R2": "Evidence of a suitable environment for relaxation and conversation",
+        "R3": "Evidence of knowledgeable tea guidance"
+      }
+    }
+  ]
+}

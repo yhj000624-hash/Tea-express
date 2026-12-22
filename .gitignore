@@ -44,3 +44,13 @@ Thumbs.db
 /01-hybrid-architecture/**/review_candidates.json
 /01-hybrid-architecture/**/reviewed_candidates.json
 /01-hybrid-architecture/**/*_practice.json
+
+# Local benchmark raw artifacts
+*.zip
+/02-workflow-based/tea_search_workflow/outputs/
+/benchmark/results/
+/benchmark/external_scoring_inputs/
+/benchmark/external_scoring/evidence_packets/
+/benchmark/external_scoring/*.backup
+/benchmark/benchmark_run_log.backup.csv
+/benchmark/external_scoring/extracted_counts.csv

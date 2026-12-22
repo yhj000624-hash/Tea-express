@@ -1,8 +1,8 @@
 #환경변수 읽기: Tavily API키 가져오기
-import os 
+import os
 
 # 기다리는 작업을 비동기 흐름에서 실행: 웹 검색을 기다리는 동안 이벤트 루프가 막히지 않게 처리
-import asyncio 
+import asyncio
 
 # JSON 문자열과 Python 데이터 변환 : 모델의 검색어 응답을 읽고 검색 결과를 저장
 import json
@@ -10,7 +10,7 @@ import json
 from .visit_info import attach_visit_info
 
 #Agent: Gemini에게 검색어 생성이나 후보 추출 같은 판단 작업을 맡기기 위해 사용
-from google.adk.agents.llm_agent import Agent 
+from google.adk.agents.llm_agent import Agent
 
 # Python에서 Tavily 검색·페이지 추출 API를 호출하기 위해 사용
 from tavily import TavilyClient
@@ -20,7 +20,7 @@ from tavily.errors import BadRequestError
 from datetime import datetime, timezone, date
 from google.adk import Context
 from google.adk.workflow import START, Workflow, node
-from copy import deepcopy # 원본 안의 목록,딕셔너리까지 별도로 복사하는 기능 
+from copy import deepcopy # 원본 안의 목록,딕셔너리까지 별도로 복사하는 기능
 from .ranking import (
     deduplicate_candidates,
     assign_candidate_ids,
@@ -201,7 +201,26 @@ async def search_step(ctx: Context):
 
     regions = ctx.state["regions"]
     per_segment = ctx.state["queries_per_segment"]
-    segments = ("S2", "S3", "S4", "S5")
+
+    segments_value = ctx.state.get("target_segments")
+    allowed_segments = {"S2", "S3", "S4", "S5"}
+
+    if (
+        not isinstance(segments_value, list)
+        or not segments_value
+        or any(
+            not isinstance(segment, str)
+            or segment not in allowed_segments
+            for segment in segments_value
+        )
+        or len(segments_value) != len(set(segments_value))
+    ):
+        raise ValueError(
+            "target_segments는 중복 없이 S2, S3, S4, S5 중 "
+            "하나 이상을 포함하는 목록이어야 합니다."
+        )
+
+    segments = tuple(segments_value)
 
     counts = {
         (region, segment): 0
@@ -265,7 +284,7 @@ async def search_step(ctx: Context):
     # 이 단계의 최종 출력은 한 번만 전달합니다.
     yield {"search_count": len(results)}
 
- 
+
 query_agent = Agent(
     model="gemini-3.6-flash",
     name="query_agent",
@@ -273,12 +292,16 @@ query_agent = Agent(
     description="지역과 S2~S5 기준에 맞는 검색어를 생성합니다.",
     instruction=(
     "서울의 차 관련 공간을 찾기 위한 검색어를 생성하세요. "
+    "원래 사용자 요청: {user_request}. "
     "대상 지역 목록: {regions}. "
-    "지역마다 각 기준별 검색어 개수: {queries_per_segment}. "
+    "이번 실행의 대상 segment 목록: {target_segments}. "
+    "지역마다 대상 segment별 검색어 개수: {queries_per_segment}. "
     "S2: 차와 산책·전시·공예를 연결한 짧은 외출. "
     "S3: 휴식·대화·동행에 적합한 차 공간. "
     "S4: 한국 차 문화 이해와 다도·다례 체험. "
     "S5: 차종·산지·우리는 방식·전문 시음 탐색. "
+    "원래 사용자 요청의 구체적인 조건을 검색어에 반영하세요. "
+    "target_segments에 포함된 segment의 검색어만 생성하세요. "
     "모든 검색어에 해당 지역명을 포함하세요. "
     "같은 기준에서 여러 검색어를 만들면 검색 의도를 다양화하세요. "
     "한옥·전통 조건을 모든 검색어에 일괄 추가하지 마세요. "
@@ -288,7 +311,7 @@ query_agent = Agent(
     "목록의 각 항목에는 region, segment, query를 넣으세요. "
     "세 항목의 값은 모두 문자열이어야 합니다. "
     "region은 대상 지역 목록의 이름을 그대로 사용하세요. "
-    "segment는 S2, S3, S4, S5 중 하나여야 합니다. "
+    "segment는 target_segments에 포함된 값만 사용하세요. "
     "scenario라는 항목 이름은 사용하지 마세요. "
     "query에는 생성한 검색어를 넣으세요. "
 ),
@@ -320,7 +343,7 @@ candidate_agent = Agent(
         "검색 요약의 원문, source_url은 해당 검색 결과의 URL 문자열입니다. "
         "근거 없는 정보, 댓글, 다른 장소의 정보를 섞지 마세요. "
         # 후보를 찾았다는 이유만으로 포함을 확정하지 않으므로 pending
-        "모든 collection_status는 pending으로 두세요. " 
+        "모든 collection_status는 pending으로 두세요. "
         "후보가 없으면 빈 candidates 목록을 반환하세요. "
         #5곳 선정은 Python이 담당할 것이므로 Agent에게 임의로 줄이지 말
         "후보 수를 임의로 5곳으로 제한하지 마세요. 중복 제거와 선정은 다음 단계입니다."
@@ -371,7 +394,7 @@ def prepare_candidates_step(ctx: Context) -> dict:
         for item in discovered:
             if (
                 not isinstance(item, dict)
-                or item.get("segment") not in ("S2", "S3", "S4", "S5")
+                or item.get("segment") not in ctx.state["target_segments"]
                 or not isinstance(item.get("region"), str)
                 or not isinstance(item.get("query"), str)
             ):
@@ -660,7 +683,7 @@ def select_follow_up_targets_step(ctx: Context) -> dict:
 
             item = deepcopy(assessment)
 
-            
+
             # 2. 조사 우선순위 부여
             if evidence_strength == "none":
                 item["follow_up_priority"] = "high"
@@ -671,7 +694,7 @@ def select_follow_up_targets_step(ctx: Context) -> dict:
             unknown_assessments.append(item)
 
         # 3. none을 weak보다 먼저 배치
-      
+
         priority_order = {
             "high": 0,
             "medium": 1,
@@ -1096,7 +1119,7 @@ reassessment_agent = Agent(
     output_key="reassessments",
 )
 
-# 최종 집계,순위 저장 단계 
+# 최종 집계,순위 저장 단계
 @node
 def finalize_results_step(ctx: Context) -> dict:
     selection = json.loads(ctx.state["review_candidates"])
@@ -1175,8 +1198,8 @@ def finalize_results_step(ctx: Context) -> dict:
                     "after_reason": after_assessment["reason"],
                 })
 
-        candidate["assessment_changes"] = assessment_changes 
-        candidate["assessment_change_count"] = len(assessment_changes) 
+        candidate["assessment_changes"] = assessment_changes
+        candidate["assessment_change_count"] = len(assessment_changes)
 
     before = rank_review_candidates(selection["candidates"])
     after = rank_review_candidates(candidates)
@@ -1206,7 +1229,7 @@ def finalize_results_step(ctx: Context) -> dict:
     return {"final_candidate_count": len(after)}
 
 
-# 초기 평가 전과 재 평가 전에 함께 사용할 검증 기능 
+# 초기 평가 전과 재 평가 전에 함께 사용할 검증 기능
 # 검증할 자료를 후보별로 준비합니다.
 def build_quality_input(
     ctx: Context,

@@ -152,7 +152,7 @@ class ReviewTracker:
                 errors.append(f"{key}: Reviewer result missing")
 
         return errors
-    
+
     def assess(self, name, evaluation):
         criterion = evaluation.get("criterion")
         record = self.records.get((name, criterion)) if text(name) and text(criterion) else None
@@ -164,7 +164,7 @@ class ReviewTracker:
         if any(field not in reviewed or field not in evaluation or
                reviewed[field] != evaluation[field] for field in COMPARE_FIELDS):
             return "not_reviewed", "Final evaluation differs from Reviewer input"
-        
+
         status, reason = review.get("review_status"), review.get("review_reason")
 
         if status not in ("pass", "fail", "uncertain") or not text(reason):
@@ -507,9 +507,10 @@ def make_retry_message(errors):
         "최종 결과는 기존 형식의 전체 JSON으로 반환하세요."
     )
 
-
-async def main(scenario: str):
-
+async def main(
+    scenario: str,
+    user_request: str | None = None,
+):
     start_time = time.perf_counter()
 
     main_llm_usage_event_count = 0
@@ -567,6 +568,11 @@ async def main(scenario: str):
         "서울 인사동에서 전문적인 차 설명이나 "
         "안내형 비교 시음을 경험할 수 있는 찻집을 추천해주세요."
     ),
+    "S3+S5": (
+    "서울 인사동에서 친구와 차분히 대화할 수 있고, "
+    "마시는 차에 관해 전문적인 설명도 받을 수 있는 "
+    "찻집을 추천해주세요."
+    ),
     }
 
     if scenario not in GOALS:
@@ -576,11 +582,20 @@ async def main(scenario: str):
         )
 
 
+    if user_request is not None:
+        if not isinstance(user_request, str) or not user_request.strip():
+            raise ValueError(
+                "user_request는 비어 있지 않은 문자열이어야 합니다."
+            )
+        request_text = user_request.strip()
+    else:
+        request_text = GOALS[scenario]
+
     goal = (
         f"현재 사용자 시나리오는 {scenario}입니다. "
-        + GOALS[scenario]
+        + request_text
         + " 모든 후보를 8개 criterion으로 평가하고, "
-        + "최종 추천은 현재 사용자 시나리오의 조건을 기준으로 결정해주세요. "
+        + "최종 추천은 현재 사용자 요청의 조건을 기준으로 결정해주세요. "
         + "모든 평가는 Principle에 따라 수행해주세요."
     )
 
@@ -661,7 +676,7 @@ async def main(scenario: str):
                     main_gemini_input_tokens += input_tokens
                     main_gemini_output_tokens += output_tokens
                     main_gemini_total_tokens += total_tokens
-                
+
                 for call in event.get_function_calls() or []:
                     print(f"[TOOL CALL] {call.name}")
                     tracker.call(call)
@@ -994,9 +1009,22 @@ async def main(scenario: str):
 
 
 if __name__ == "__main__":
-    scenario = input("시나리오를 입력하세요 (S2/S3/S4/S5): ").strip().upper()
+    scenario = input(
+        "시나리오를 입력하세요 (S2/S3/S4/S5/S3+S5): "
+    ).strip().upper()
 
     if not scenario:
         raise ValueError("시나리오가 비어 있습니다.")
 
-    raise SystemExit(asyncio.run(main(scenario)))
+    user_request = input(
+        "Benchmark 사용자 요청을 입력하세요: "
+    ).strip()
+
+    raise SystemExit(
+        asyncio.run(
+            main(
+                scenario=scenario,
+                user_request=user_request,
+            )
+        )
+    )

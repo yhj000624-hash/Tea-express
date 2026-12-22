@@ -1,0 +1,5 @@
+﻿version,recommendation_count,supported_pass_count,supported_pass_rate,unsupported_pass_count,unsupported_pass_rate,requirement_fail_count,requirement_fail_rate
+V1,41,20,0.487805,16,0.390244,5,0.121951
+V2,7,1,0.142857,5,0.714286,1,0.142857
+V3,11,7,0.636364,4,0.363636,0,0.000000
+V4,2,2,1.000000,0,0.000000,0,0.000000

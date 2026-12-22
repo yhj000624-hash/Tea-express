@@ -98,7 +98,17 @@ def save_stage_outputs(state, output_dir):
     )
 
 
-async def main(region: str):
+async def main(
+    region: str,
+    user_request: str,
+    target_segments: list[str],
+):
+    if not isinstance(region, str) or not region.strip():
+        raise ValueError("region은 비어 있지 않은 문자열이어야 합니다.")
+
+    if not isinstance(user_request, str) or not user_request.strip():
+        raise ValueError("user_request는 비어 있지 않은 문자열이어야 합니다.")
+
     start_time = time.perf_counter()
     llm_usage_event_count = 0
 
@@ -107,7 +117,7 @@ async def main(region: str):
     api_usage.gemini_output_tokens = 0
     api_usage.gemini_total_tokens = 0
     api_usage.tavily_search_calls = 0
-    api_usage.tavily_extract_calls = 0  
+    api_usage.tavily_extract_calls = 0
 
     # 3. 이번 실행의 설정
     app_name = "tea_search_workflow"
@@ -126,6 +136,8 @@ async def main(region: str):
         user_id=user_id,
         state={
             "regions": regions,
+            "user_request": user_request,
+            "target_segments": target_segments,
             "queries_per_segment": queries_per_segment,
             "max_candidates": 5,
             "max_source_age_days": 365,
@@ -368,8 +380,23 @@ async def main(region: str):
             )
 if __name__ == "__main__":
     region = input("검색 지역을 입력하세요: ").strip()
+    user_request = input("사용자 요청을 입력하세요: ").strip()
 
-    if not region:
-        raise ValueError("검색 지역이 비어 있습니다.")
+    segments_text = input(
+        "대상 segment를 쉼표로 구분하여 입력하세요 "
+        "(예: S3 또는 S3,S5): "
+    ).strip().upper()
 
-    asyncio.run(main(region))
+    target_segments = [
+        segment.strip()
+        for segment in segments_text.split(",")
+        if segment.strip()
+    ]
+
+    asyncio.run(
+        main(
+            region=region,
+            user_request=user_request,
+            target_segments=target_segments,
+        )
+    )
