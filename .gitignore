@@ -54,3 +54,14 @@ Thumbs.db
 /benchmark/external_scoring/*.backup
 /benchmark/benchmark_run_log.backup.csv
 /benchmark/external_scoring/extracted_counts.csv
+
+# Tea-Express database files
+data_pipeline/database/*.db
+data_pipeline/database/*.db-journal
+data_pipeline/database/*.db-wal
+data_pipeline/database/*.db-shm
+
+# Collected data and execution logs
+data_pipeline/data/raw/*
+data_pipeline/data/processed/*
+data_pipeline/logs/*
