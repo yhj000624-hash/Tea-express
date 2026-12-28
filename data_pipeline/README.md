@@ -1,10 +1,12 @@
 # Tea-Express Data Pipeline
 
+Korean documentation: [README.ko.md](README.ko.md)
+
 A modular data collection and processing pipeline for Tea-Express, an AI-powered tea house recommendation system focused on Seoul, South Korea.
 
 This pipeline is designed to collect, normalize, validate, deduplicate, integrate, and manage tea house information from multiple data sources. It will serve as the data foundation for the future Tea-Express V5 LangGraph-based agent architecture.
 
-**Current milestone (2026-12-27):** Data Pipeline MVP verified. 213 public-data candidates across Seoul, including 12 source-reviewed/classified tea houses and 9 with detailed attributes. The 10–30 reviewed-place target is met for semantic eligibility. All 121 existing automated tests passed. Current operation and V5 implementation remain separate tasks.
+**Current milestone (2026-12-28):** Offline research database and read-only evidence lookup implemented following the public-data MVP. 219 candidates, 19 classified places, 26 detail rows, 264 integrated evidence rows and 296 web candidates. The latest run reported 127 completed tests; database integrity passed with zero foreign-key violations. Current operation, full verification and V5 integration remain separate tasks.
 
 ## 1. Project Objectives
 
@@ -28,7 +30,8 @@ This pipeline is designed to collect, normalize, validate, deduplicate, integrat
 | Browser Automation | Playwright |
 | Environment Management | python-dotenv |
 | Testing | pytest |
-| Data Providers | Kakao Local API, Google Places API (New), SBIZ, Seoul license, Visit Seoul public CSV |
+| Search and structured extraction | Tavily + Gemini (configured model: `gemini-3.6-flash`) |
+| Data Providers | Kakao Local API, Google Places API (New), SBIZ, Seoul license, Visit Seoul public CSV, TourAPI, OpenStreetMap, Good Price public data, Tavily search |
 | Development Environment | VS Code, PowerShell |
 | Version Control | Git, GitHub |
 
@@ -55,8 +58,14 @@ flowchart TD
     I --> S[Manual screening and link review]
     S --> T[Reuse prior category evidence]
     T --> U[Visit Seoul CSV matching / enrichment / discovery]
-    U --> W[(Final candidate DB: 213)]
-    W --> V[12 classified places: planned V5 query subset]
+    U --> W[(MVP baseline DB: 213)]
+    W --> E1[TourAPI matching and enrichment]
+    E1 --> E2[Public price and OSM enrichment]
+    E2 --> T1[Tavily search and Gemini candidate extraction]
+    T1 --> T2[Review and evidence-preserving loading]
+    T2 --> N[(Offline DB: 219)]
+    N --> V[Observations view and read-only lookup]
+    V -. planned .-> Z[V5 Agent]
 ```
 
 Live map data is not used in the persistent public-data branch. Public-data integration, screening and enrichment use separate loaders and reviewed CSVs.
@@ -108,7 +117,17 @@ data_pipeline/
 │   ├── tea_express_screened_candidates.db
 │   ├── tea_express_enriched.db
 │   ├── tea_express_visitseoul_enriched.db
-│   └── tea_express_visitseoul_completed.db
+│   ├── tea_express_visitseoul_completed.db
+│   ├── migrate_tourapi_snapshot.py
+│   ├── load_tourapi_enrichment.py
+│   ├── load_tourapi_new_candidates.py
+│   ├── load_tourapi_mixed_enrichment.py
+│   ├── load_good_price_enrichment.py
+│   ├── load_osm_enrichment.py
+│   ├── tea_express_tourapi_enriched.db
+│   ├── tea_express_tavily_staged.db
+│   ├── tea_express_final.db
+│   └── tea_express_offline_ready.db
 │
 ├── schema/
 │   ├── schema.sql
@@ -131,7 +150,18 @@ data_pipeline/
 │   ├── license_matching_demo.py
 │   ├── visitseoul_batch_demo.py
 │   ├── web_crawling_demo.py
-│   └── api_verification_demo.py
+│   ├── api_verification_demo.py
+│   ├── collect_tourapi_enrichment.py
+│   ├── collect_tourapi_extended_candidates.py
+│   ├── collect_tourapi_extended_enrichment.py
+│   └── collect_osm_enrichment.py
+│
+├── quality/
+│   ├── build_tourapi_matching_review.py
+│   ├── build_tourapi_enrichment_stage.py
+│   ├── evaluate_tourapi_enrichment.py
+│   ├── tavily_enrichment.py
+│   └── offline_lookup.py
 │
 ├── tests/
 │   ├── __init__.py
@@ -223,6 +253,18 @@ The schema implements:
 
 The schema was extended for public-data providers (`sbiz_public_data`, `seoul_license`, `visitseoul`) and `csv_import`. Administrative-status, category and field evidence are kept in `detail_evidence`. `CREATE TABLE IF NOT EXISTS` does not migrate constraints in an existing DB; loaders create new snapshots. The separate schema, dictionary and policy documents still need synchronization with the runtime schema and loaders.
 
+### 5.7 Enrichment and offline retrieval schema extension
+
+A separate snapshot migration extended the provider/source constraints in `place_sources` and `detail_evidence` to allow `tourapi`. The later enrichment workflow separates candidates from integrated evidence and exposes a read-only union.
+
+| New object | Role |
+|---|---|
+| `enrichment_candidates` | Structured web candidates, URL, timestamp and review status |
+| `offline_field_observations` | View of integrated evidence and candidate observations |
+| Item-level price information | Distinguishes observed menu-item prices from store-wide price ranges |
+
+The view distinguishes `integrated_evidence`, `unreviewed_candidate` and `already_in_evidence`. Exact matching uses store, field, value and URL; it is not semantic deduplication or an independent-source count.
+
 ## 6. Data Collection
 
 ### 6.1 Collection Strategy
@@ -234,6 +276,8 @@ The schema was extended for public-data providers (`sbiz_public_data`, `seoul_li
 - **Tourism / brand websites:** source-based manual classification and limited HTML extraction experiments.
 
 Public CSV processing is separated from real map API processing.
+
+Subsequent enrichment also uses TourAPI, OSM, Good Price public data and Tavily + Gemini. Visit Seoul API activation is deferred; the public CSVs and public pages are separate inputs.
 
 ### 6.2 Common Collector Interface
 
@@ -356,6 +400,10 @@ Visit Seoul files were decoded using CP949; only Korean (`ko`) rows were used. F
 ### 6.8 Website extraction proof of concept
 
 A requests/BeautifulSoup proof of concept extracted heading and definition-list (`dt/dd`) fields from Visit Seoul pages. A batch dry run for Jidaebang, Cha-teul and the Beautiful Tea Museum passed 3/3 name/address identity checks with 4 HTTP requests including robots and zero DB writes. No extracted web data or raw HTML was persisted; actual enrichment used public CSVs. Robots permission is not a storage or redistribution license. General-purpose crawling is not implemented.
+
+### 6.9 Subsequent enrichment sources
+
+TourAPI classification codes and regional search identify Seoul café/tea records. `detailCommon2`, `detailIntro2` and `detailInfo2` retrieve detailed fields. OSM and Good Price public data provide additional candidates. Tavily searches for missing attributes, with Gemini extracting structured candidate facts and source URLs. Full reviews and images are not copied into public deliverables, and access does not imply redistribution permission.
 
 ## 7. Data Preprocessing
 
@@ -626,7 +674,7 @@ python -m data_pipeline.database.load_visitseoul_enrichment
 python -m data_pipeline.database.load_visitseoul_discovery
 ```
 
-The initial verified DB was produced using `create_sbiz_review` and `load_verified_db`. License matching, Visit Seoul profiling/matching/discovery used experiment modules and ad hoc PowerShell/Python reviews. The final snapshot is `data_pipeline/database/tea_express_visitseoul_completed.db`.
+The initial verified DB was produced using `create_sbiz_review` and `load_verified_db`. License matching, Visit Seoul profiling/matching/discovery used experiment modules and ad hoc PowerShell/Python reviews. The MVP baseline snapshot is `data_pipeline/database/tea_express_visitseoul_completed.db`; it serves as an input to subsequent enrichment.
 
 **Reproducibility:** Raw CSVs, manual decisions and database snapshots are excluded from Git. The present code requires these local inputs and review artifacts; a clean clone is not yet a fully automated rebuild. Reproducible preparation of permitted inputs and reviewed decisions remains future work. Approval flags should only be used after review.
 
@@ -637,6 +685,44 @@ python -m data_pipeline.experiments.web_crawling_demo
 python -m data_pipeline.experiments.api_verification_demo
 python -m data_pipeline.experiments.visitseoul_batch_demo
 ```
+
+### 10.4 Subsequent enrichment and offline retrieval
+
+The following are selected executed stages with prerequisite local inputs and reviewed decisions prepared, not a fully automated reconstruction from a clean clone. Collection commands make external calls and need not be rerun when using the existing snapshot.
+
+```powershell
+python -m data_pipeline.database.migrate_tourapi_snapshot
+python -m data_pipeline.quality.build_tourapi_enrichment_stage
+python -m data_pipeline.database.load_tourapi_enrichment
+python -m data_pipeline.database.load_tourapi_new_candidates
+python -m data_pipeline.database.load_tourapi_mixed_enrichment
+python -m data_pipeline.database.load_good_price_enrichment
+python -m data_pipeline.database.load_osm_enrichment
+```
+
+Private configuration variables include `TOUR_API_KEY` for TourAPI and `TAVILY_API_KEY` / `GOOGLE_API_KEY` for search and extraction. Local review CSVs and completed-store ID lists were used to avoid repeat searches. The final offline snapshot was built after review/loading and addition of the observations view.
+
+#### Offline lookup (no API calls)
+
+Requires the locally generated offline snapshot above. Creating a fresh demo DB is not a substitute for that snapshot.
+
+```powershell
+python -m data_pipeline.quality.offline_lookup 74 opening_hours
+python -m data_pipeline.quality.offline_lookup 240 opening_hours
+python -m data_pipeline.quality.offline_lookup 62 closed_days
+python -m data_pipeline.quality.offline_lookup 91 opening_hours
+python -m data_pipeline.quality.offline_lookup 138 opening_hours
+```
+
+Python interface:
+
+```python
+from data_pipeline.quality.offline_lookup import get_store_evidence
+
+result = get_store_evidence(74, "opening_hours")
+```
+
+The function returns the store, canonical details, observations, source metadata and an observation count. It opens SQLite read-only and returns `no_evidence` for absent observations and `store_not_found` for an invalid ID. Review status and source scope must be interpreted before using observations in a recommendation.
 
 ## 11. Experimental Results
 
@@ -768,7 +854,7 @@ Matching against 211 candidates yielded 65 proposed pairs covering 35 candidates
 
 Eight approved CSV observations (7 unique source IDs) enriched 6 places. The snapshot retained 211 candidates and contained 237 sources/logs, 6 detail rows and 150 evidence rows (+19); no existing-value conflicts were reported. No new semantic categories were applied in this stage.
 
-### 11.10 Discovery and final MVP snapshot
+### 11.10 Discovery and initial MVP baseline snapshot
 
 Of 6 additional candidates, 2 were excluded and 1 (신옛찻집 / 그옛찻집) held for review. 반짝반짝빛나는 was linked to the existing 다인茶人 record using concordant address and phone evidence. 편강 율 플래그십&티하우스 and 을지다방 were added as two new canonical candidates. Five additional semantic classifications were applied.
 
@@ -801,6 +887,90 @@ Of 6 additional candidates, 2 were excluded and 1 (신옛찻집 / 그옛찻집) 
 
 Nine of twelve (75%) have a detail row; this does not imply all detail fields are populated. Classification denotes source-reviewed eligibility, not independently verified current operation, freshness of menus/hours or complete attributes. The 213 candidates are not all confirmed recommendations.
 
+### 11.11 TourAPI and other public-source enrichment
+
+- Initial Seoul food smoke test: HTTP 200, result code 0000, five retrieved records out of 1,826 available.
+- Café/tea category collection: 302 records — 287 cafés, 13 tea houses, 2 other beverage shops.
+- Batch 01: 15 targets, 45 detail API calls, 30 successful non-empty endpoint results and 15 empty results. Opening hours, representative menus and descriptions were available for all 15 targets.
+- Six exact-name/same-building matches were enriched. Four new tea-focused stores were added after candidate review.
+- Extended discovery: 7,577 tourism records across content types 12, 14, 38 and 39; 77 requests.
+- Batch 02: eight targets, 22 reported requests; five reviewed additions/enrichments (including two new stores) and three exclusions. Retail evidence for existing multi-purpose venues was kept distinct from café evidence.
+- Canonical store count increased from 213 to 219 through six reviewed additions. Other ambiguous building/name matches were not automatically merged.
+
+**Additional experiments:** OSM retrieval reported 49,894 records and 11 potential matches. Reviewed enrichment loaded hours and phone for 나무새찻집 and phone evidence for 카페진정성. Good Price data matched 찻집순수 and provided a single Americano price of KRW 2,000. These are source observations, not live merchant checks.
+
+### 11.12 Tavily / Gemini enrichment
+
+The extraction workflow identifies missing fields, searches by store identity, extracts structured claims with source URLs, stages candidates, then applies selected reviewed rows to a new snapshot.
+
+| Batch | Search targets | Candidate observations |
+|---|---:|---:|
+| 01 | 10 | 23 |
+| 02 | 50 | 85 |
+| 03 | 50 | 89 |
+| 04 | 50 | 54 |
+| 05 | 50 | 35 |
+| 06 | 8 | 10 |
+| **Total** | **218** | **296** |
+
+218 of 219 stores (99.5%) completed the search attempt; 82 stores had candidate observations. The remaining store, ID 138, lacked a road address in the search workflow. A completed search is not a successful enrichment or a verification of the business.
+
+The six batches reported one Tavily and one Gemini attempt per target (218 attempts each). This is an attempt count, not a token or billing metric. Earlier experiments are excluded. Search evidence included official sites, tourism pages, blogs and reviews; source type or domain alone does not establish accuracy.
+
+A final official-source review selected 14 observations; the apply run reported 10 filled operations, one appended observation and three evidence-only operations. Evidence rows increased from 253 to 264; the original staging snapshot was preserved.
+
+### 11.13 Final offline snapshot and quality
+
+Local snapshot: `data_pipeline/database/tea_express_offline_ready.db`.
+
+| Object | Count |
+|---|---:|
+| `tea_houses` | 219 |
+| `place_sources` | 256 |
+| `collection_logs` | 300 |
+| `tea_house_details` | 26 |
+| `detail_evidence` | 264 |
+| `enrichment_candidates` | 296 |
+| `offline_field_observations` | 560 |
+
+The view contains 264 integrated evidence rows, 287 unreviewed candidate rows and 9 candidates with an exact store/field/value/URL match already in evidence. The 560 rows are not independent verified facts. Only 19 of 219 stores have a non-unknown canonical tea category.
+
+#### Field coverage (denominator: 219 stores)
+
+| Field | Canonical | Evidence coverage |
+|---|---:|---:|
+| Phone | 48 (21.9%) | 46 (21.0%) |
+| Website | 8 (3.7%) | 10 (4.6%) |
+| Category | 19 (8.7%) | 19 (8.7%) |
+| Business status | 0 (0.0%) | 0 (0.0%) |
+| Opening hours | 24 (11.0%) | 77 (35.2%) |
+| Closed days | 14 (6.4%) | 38 (17.4%) |
+| Menu | 16 (7.3%) | 57 (26.0%) |
+| Minimum price | 0 | 0 |
+| Maximum price | 0 | 0 |
+| Reservation | 1 (0.5%) | 20 (9.1%) |
+| Parking | 5 (2.3%) | 31 (14.2%) |
+| English menu | 0 | 1 (0.5%) |
+| English-speaking staff | 0 | 1 (0.5%) |
+| English tea experience | 0 | 1 (0.5%) |
+| English website | 3 (1.4%) | 3 (1.4%) |
+
+Canonical coverage counts populated representative fields. Evidence coverage counts distinct stores with observations in the union view, including unreviewed candidates and excluding candidate rows already matched exactly to evidence. It is not the accuracy rate or the union of canonical and evidence coverage; phone counts can therefore be lower than canonical coverage. Four `price_range` candidates exist but are not counted as separate `price_min`/`price_max` evidence; the single good-price menu item is also separate. License status evidence exists for 123 stores; it is distinct from canonical operating status.
+
+### 11.14 Conflict preservation and lookup tests
+
+Example from the frozen database (not live opening information):
+
+| Store | Observations | Expected agent behavior (planned) |
+|---|---|---|
+| 전통다원 (74) | Visit Seoul 11:00–21:20; TourAPI 10:30–21:20 | Warn that 10:45 opening is uncertain |
+| 편강 율 (240) | 10:00–18:00 vs 11:00–19:00; separate retail observation | Preserve venue scope and acknowledge disagreement |
+| 월하보이 (62) | Different closing-day claims, only unreviewed web candidates | Report uncertainty rather than choose a schedule |
+| 오설록 현대미술관점 (91) | Official website observations and blog candidates | Prefer appropriate reviewed evidence; distinguish format duplicates |
+| 가화당 (138) | No opening-hour evidence | Abstain and explain missing information |
+
+The lookup tool retrieves evidence; it does not yet implement semantic schedule normalization, automatic conflict resolution or trustworthy open-now calculations.
+
 ## 12. Automated Testing
 
 The project uses pytest for unit and integration testing.
@@ -816,7 +986,7 @@ The project uses pytest for unit and integration testing.
 | Data Fusion | 15 |
 | Database Loading | 8 |
 | Pipeline Integration | 5 |
-| **Total** | **121** |
+| **Historical MVP total** | **121** |
 
 ### Test Coverage
 
@@ -853,6 +1023,8 @@ python -m pytest data_pipeline/tests/test_pipeline.py -v
 
 **Automated test result: 121 passed in 1.76s.** Recorded after Visit Seoul enrichment; the user also reported all tests passed after discovery. Passing the existing 121 tests does not establish dedicated automated coverage of every new CSV loader. License repeat loading, detail inspection and final database integrity were checked separately. The pytest-asyncio fixture-scope warning was non-fatal.
 
+**Subsequent tests (2026-12-28):** the latest run was reported as 127 completed tests. The full pytest summary was not supplied, so do not claim all 127 passed or a pass rate without the log. The 121 passes above are historical. The five offline lookup cases (74, 240, 62, 91, 138) were manually exercised. Final SQLite integrity was `ok` and foreign-key violations were zero. LLM extraction accuracy and automatic semantic conflict resolution remain future validation tasks.
+
 ## 13. Data Governance and Security
 
 The pipeline follows these data management principles:
@@ -875,18 +1047,18 @@ Relevant provider documentation:
 
 The implementation does not assume that access to an API automatically grants unrestricted rights to store, redistribute, or combine its data.
 
-Public data is stored locally with provenance; the map APIs and web experiment remain in memory. Public CSV `checked_at` denotes local review/import time, not original observation or real-time merchant verification. The final path preflight also confirmed the two Visit Seoul raw CSVs, two matching/discovery CSVs, final DB and .env were ignored. The Git preflight confirmed that `.env`, the raw/processed CSVs and candidate/verified SQLite files are ignored, and that no corresponding files were tracked. `git add --dry-run .gitignore data_pipeline/` listed only the intended code, documentation and tests. This is a path-level check, not a scan of hard-coded credentials or secrets in file contents or Git history. Do not commit raw data, databases, keys or copied map/website responses.
+Public data is stored locally with provenance; the Kakao/Google APIs and the initial direct web experiment remained in memory. Later Tavily enrichment stores structured factual candidates and URLs in the private research snapshot; broader reuse and redistribution rights have not been established. OSM collection recorded OpenStreetMap contributors and ODbL 1.0; applicable obligations must be assessed before distribution. Public CSV `checked_at` denotes local review/import time, not original observation or real-time merchant verification. The earlier MVP path preflight also confirmed the two Visit Seoul raw CSVs, two matching/discovery CSVs, final DB and .env were ignored. The Git preflight confirmed that `.env`, the raw/processed CSVs and candidate/verified SQLite files are ignored, and that no corresponding files were tracked. `git add --dry-run .gitignore data_pipeline/` listed only the intended code, documentation and tests. This is a path-level check, not a scan of hard-coded credentials or secrets in file contents or Git history. Do not commit raw data, databases, keys or copied map/website responses. Recheck ignore/tracked status for all new snapshots and staging files before committing.
 
 ## 14. Current Limitations
 
-- Only 12 of 213 candidates are semantically classified; 201 remain unclassified. Current operation and detail freshness are not verified.
+- Only 19 of 219 candidates have a non-unknown tea category; 200 remain unclassified. Current operation and detail freshness are not verified.
 - Keyword/industry filtering does not exhaustively cover Seoul; precision and recall are unmeasured.
 - Permissions for storage and fusion of real map data remain unresolved.
 - Matching heuristics are not calibrated on labeled data. Reviewed links are possible, but ordering, aliases, relocations and co-located businesses remain challenges.
 - Stale observation/conflict policies and coordinate transformation need improvement.
 - Detail coverage is incomplete, including prices, reservation, parking and English menus. General web crawling and real-time status checks are not implemented.
 - Raw/review CSVs are excluded from Git; rebuilding from a clean clone requires additional manual steps.
-- Dedicated public-data regression tests, schema-document synchronization, hardcoded-secret review and the V5 database tool remain outstanding.
+- Dedicated public-data regression tests, schema-document synchronization, hardcoded-secret review and V5 database tool registration remain outstanding.
 
 ## 15. Development Roadmap
 
@@ -937,12 +1109,21 @@ Public data is stored locally with provenance; the map APIs and web experiment r
 - [x] DB integrity and existing 121-test suite
 - [x] Git ignore / dry-run path checks
 
-### Phase 6 — Next steps
+### Phase 6 — Subsequent enrichment and offline retrieval
+
+- [x] TourAPI classification, collection, matching and reviewed loading
+- [x] OSM and public menu-item price experiments
+- [x] Tavily + Gemini targeted search and candidate staging
+- [x] Official-source review and provenance-preserving observations
+- [x] 219-store snapshot, 560-row view and read-only lookup
+- [x] Final integrity checks and lookup smoke tests
+
+### Phase 7 — Next steps
 
 - [ ] Secret review of file content/history, documentation synchronization and publication
 - [ ] Dedicated public-data regression tests and reproducible input preparation
 - [ ] Current-status/detail verification and remaining candidate review
-- [ ] LangChain/LangGraph learning and read-only V5 DB tool design
+- [ ] LangChain/LangGraph learning and V5 registration of the read-only database tool and condition-aware retrieval
 
 ## 16. Future Integration with Tea-Express V5
 
@@ -962,26 +1143,28 @@ The planned database tool will allow the agent to retrieve structured tea house 
 
 This architecture is a future design objective and has not yet been implemented.
 
-For initial V5 experiments, target `tea_express_visitseoul_completed.db` in read-only mode. Filter to source-reviewed categories (`traditional_tea_house`, `tea_house`, `specialty_tea_shop`, `tea_experience_venue`) rather than returning all candidates. Preserve unknown status and evidence; do not infer current opening. This is a proposed interface, not an implemented tool.
+For initial V5 experiments, target `tea_express_offline_ready.db` in read-only mode. The `get_store_evidence` function in `offline_lookup.py` is implemented and manually exercised, but is not yet registered with LangGraph and does not perform condition-based recommendations. Filter to reviewed categories (`traditional_tea_house`, `tea_house`, `specialty_tea_shop`, `tea_experience_venue`), distinguish source/review status and venue scope, and abstain or communicate uncertainty when observations disagree. Evaluate offline-only conditions separately from online follow-up search. Accuracy, latency and cost improvements remain hypotheses.
 
 ## 17. Current Development Status
 
 | Deliverable | Status |
 |---|---|
 | Core pipeline / demo / live API | Implemented and verified: 105 live hits, no persistence |
-| Seoul public-data final DB | 213 candidates, 240 sources, 12 classified, 9 details, 165 evidence rows |
+| Seoul public-data MVP baseline | 213 candidates, 240 sources, 12 classified, 9 details, 165 evidence rows |
+| Final offline DB | 219 candidates, 256 sources, 19 classified, 26 details, 264 evidence rows |
+| Web candidates and retrieval view | 296 candidates, 560 view rows including repeats and unreviewed claims |
 | Initial 10–30 MVP target | Met for source-reviewed semantic eligibility |
-| Tests and DB integrity | 121 passed; integrity ok; 0 FK violations |
-| GitHub | Path preflight complete, commit/push unverified |
+| Tests and DB integrity | Historical 121 passed; latest 127 completed reported; integrity ok; 0 FK violations |
+| Offline lookup | Implemented; five manual lookup cases exercised |
+| GitHub | Earlier path preflight complete; new changes need security review and commit |
 | V5 | Design and implementation pending |
 
-**Final local DB:** `data_pipeline/database/tea_express_visitseoul_completed.db`
+**Final local DB:** `data_pipeline/database/tea_express_offline_ready.db`
 
-Next: finish documentation/security checks, then learn LangChain/LangGraph and design V5. The 201 unclassified candidates can be reviewed incrementally.
+Next: finish documentation/security checks, then LangChain/LangGraph and design V5. The 200 unclassified candidates can be reviewed incrementally. This is an initial offline research dataset, not a production-ready place directory, particularly given sparse operation, pricing and English-support evidence.
 
 ---
 
-Last updated: December 27, 2026
+Last updated: December 28, 2026
 
-Development checkpoint: Data Pipeline MVP — integrated Seoul public data, semantic classification, and detail enrichment.
-
+Development checkpoint: Data Pipeline V1 — post-MVP multi-source enrichment, offline database and evidence lookup.

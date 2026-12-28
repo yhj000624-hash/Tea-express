@@ -6,7 +6,7 @@
 
 다양한 데이터 출처에서 찻집 정보를 수집하고, 정규화, 검증, 중복 제거, 데이터 통합 및 저장을 수행하도록 설계하였다. 향후 Tea-Express V5의 LangGraph 기반 Agent 아키텍처에서 활용할 데이터 기반을 구축하는 것을 목표로 한다.
 
-**현재 진행 상태 (2026-12-27):** Data Pipeline MVP 검증 완료. 서울 전체 공공데이터 기반 후보 213개 중 출처 기반 찻집 분류 12개, 상세 정보 9개를 확보하였다. 목표 10~30개 달성(찻집 적합성 기준). 기존 자동화 테스트 121개 통과. 현재 영업 여부 확인 및 V5 구현은 별도 과제이다.
+**현재 진행 상태 (2026-12-28):** Data Pipeline MVP의 후속 정보 보강 및 오프라인 조회 Tool 구현 완료. 219개 후보 중 대표 카테고리 분류 19개, 상세 행 26개, 적재 근거 264건, 웹 검색 후보 296건을 확보하였다. 127개 테스트 완료가 보고되었고 최종 DB 무결성 검사 통과 및 외래키 위반 0건을 확인하였다. 모든 매장의 현재 영업·정보 정확성 및 V5 구현은 별도 과제이다.
 
 ## 1. 프로젝트 목표
 
@@ -30,7 +30,8 @@
 | 브라우저 자동화 | Playwright |
 | 환경 변수 관리 | python-dotenv |
 | 테스트 | pytest |
-| 데이터 제공자 | Kakao Local API, Google Places API (New), SBIZ, Seoul license, Visit Seoul public CSV |
+| 검색 및 구조화 추출 | Tavily + Gemini (설정 모델: `gemini-3.6-flash`) |
+| 데이터 제공자 | Kakao Local API, Google Places API (New), SBIZ, Seoul license, Visit Seoul public CSV, TourAPI, OpenStreetMap, 착한가격업소 공공데이터, Tavily 검색 |
 | 개발 환경 | VS Code, PowerShell |
 | 버전 관리 | Git, GitHub |
 
@@ -57,8 +58,14 @@ flowchart TD
     I --> S[수동 배제 및 매칭 검토]
     S --> T[기존 검증 근거 재사용]
     T --> U[Visit Seoul CSV 매칭 / 보강 / 신규 탐색]
-    U --> W[(최종 후보 DB 213개)]
-    W --> V[분류 완료 12개: V5 조회 대상]
+    U --> W[(MVP 기준 DB 213개)]
+    W --> E1[TourAPI 매칭 및 정보 보강]
+    E1 --> E2[공공 가격·OSM 보강]
+    E2 --> T1[Tavily 검색 및 Gemini 후보 추출]
+    T1 --> T2[검토 및 출처 보존 적재]
+    T2 --> N[(오프라인 DB 219개)]
+    N --> V[오프라인 근거 View 및 읽기 전용 Tool]
+    V -. 향후 연동 .-> Z[V5 Agent]
 ```
 
 Live 지도 API 데이터는 공공데이터 저장 경로에 사용하지 않는다. 공공데이터 통합·검토·보강은 별도의 로더 및 수동 검토 CSV를 사용한다.
@@ -110,7 +117,17 @@ data_pipeline/
 │   ├── tea_express_screened_candidates.db
 │   ├── tea_express_enriched.db
 │   ├── tea_express_visitseoul_enriched.db
-│   └── tea_express_visitseoul_completed.db
+│   ├── tea_express_visitseoul_completed.db
+│   ├── migrate_tourapi_snapshot.py
+│   ├── load_tourapi_enrichment.py
+│   ├── load_tourapi_new_candidates.py
+│   ├── load_tourapi_mixed_enrichment.py
+│   ├── load_good_price_enrichment.py
+│   ├── load_osm_enrichment.py
+│   ├── tea_express_tourapi_enriched.db
+│   ├── tea_express_tavily_staged.db
+│   ├── tea_express_final.db
+│   └── tea_express_offline_ready.db
 │
 ├── schema/
 │   ├── schema.sql
@@ -133,7 +150,18 @@ data_pipeline/
 │   ├── license_matching_demo.py
 │   ├── visitseoul_batch_demo.py
 │   ├── web_crawling_demo.py
-│   └── api_verification_demo.py
+│   ├── api_verification_demo.py
+│   ├── collect_tourapi_enrichment.py
+│   ├── collect_tourapi_extended_candidates.py
+│   ├── collect_tourapi_extended_enrichment.py
+│   └── collect_osm_enrichment.py
+│
+├── quality/
+│   ├── build_tourapi_matching_review.py
+│   ├── build_tourapi_enrichment_stage.py
+│   ├── evaluate_tourapi_enrichment.py
+│   ├── tavily_enrichment.py
+│   └── offline_lookup.py
 │
 ├── tests/
 │   ├── __init__.py
@@ -223,6 +251,18 @@ erDiagram
 
 스키마는 `sbiz_public_data`, `seoul_license`, `visitseoul` 등 공공데이터 제공자와 수집 방식 `csv_import`를 수용하도록 확장하였다. `detail_evidence`에 행정 상태·분류·상세 속성 근거를 기록한다. `CREATE TABLE IF NOT EXISTS`는 기존 DB의 CHECK 제약을 자동 변경하지 않으므로 신규 스냅샷을 생성하는 로더를 사용한다. 별도 스키마·데이터 사전·정책 문서는 실제 `schema.sql` 및 로더와 동기화해야 한다.
 
+### 5.7 상세정보 보강 및 오프라인 조회 스키마 확장
+
+기존 스키마를 유지하며 별도 스냅샷에서 `place_sources`와 `detail_evidence`의 출처 제약에 `tourapi`를 추가하였다. 신규 후보와 기존 근거를 분리하고 읽기 전용 View로 통합해 조회한다.
+
+| 추가 객체 | 역할 |
+|---|---|
+| `enrichment_candidates` | LLM이 추출한 구조화된 웹 검색 후보, 출처 URL·시각 및 사용자 검토 상태 |
+| `offline_field_observations` | 적재된 근거와 미검증 후보를 함께 조회하는 View |
+| 메뉴별 가격 정보 | 메뉴 한 항목의 가격과 매장 전체 가격 범위를 구별 |
+
+`integrated_evidence`, `unreviewed_candidate`, `already_in_evidence` 상태를 구분한다. 기존 근거와 일치 여부는 매장·필드·값·URL의 정확한 일치 검사이며 의미적으로 동일한 문장이나 독립적인 출처의 수를 판정하지 않는다.
+
 ## 6. 데이터 수집
 
 ### 6.1 수집 전략
@@ -234,6 +274,8 @@ erDiagram
 - **관광·브랜드 웹페이지:** 출처 기반 수동 분류 및 제한적 HTML 추출 타당성 실험.
 
 공공 CSV 처리와 실제 지도 API 처리를 분리한다.
+
+후속 보강에서는 TourAPI, OSM, 착한가격업소 공공데이터 및 Tavily + Gemini를 활용하였다. Visit Seoul API 신청은 보류했으며 기존 공개 CSV 및 공개 페이지와 별도로 구분한다.
 
 ### 6.2 공통 Collector 인터페이스
 
@@ -356,6 +398,10 @@ Visit Seoul 파일은 CP949로 읽고 한국어(`ko`) 행만 활용하였다. �
 ### 6.8 웹 크롤링 타당성 실험
 
 requests 및 BeautifulSoup으로 Visit Seoul 상세 페이지의 제목·정의 목록(`dt/dd`)을 추출하였다. 지대방, 차마시는뜰, 아름다운차박물관의 배치 Dry Run에서 3/3 상호/도로명주소 확인을 통과하였다. robots 포함 HTTP 요청 4회, DB 쓰기 0회. 웹 원본/추출값을 저장하지 않았으며 실제 보강은 공개 CSV를 사용하였다. robots 허용은 저장·재배포 허락이 아니고 범용 크롤러는 미구현이다.
+
+### 6.9 후속 정보 보강
+
+TourAPI의 분류체계 코드 및 지역 기반 조회를 이용하여 서울 카페·찻집을 찾고 `detailCommon2`, `detailIntro2`, `detailInfo2`로 필드를 추출하였다. OSM 및 착한가격업소 데이터로 추가 후보를 탐색하였다. Tavily는 기존 매장 결측 필드에 대한 검색 결과를 수집하고 Gemini는 구조화된 값과 출처 URL을 추출한다. 웹 원문 전체나 이미지를 공개 산출물로 복사하지 않으며, 수집 사실만으로 공개 재배포를 허용한다고 가정하지 않는다.
 
 ## 7. 데이터 전처리
 
@@ -626,7 +672,7 @@ python -m data_pipeline.database.load_visitseoul_enrichment
 python -m data_pipeline.database.load_visitseoul_discovery
 ```
 
-초기 검토 DB는 `create_sbiz_review` 및 `load_verified_db` 경로에서 구축하였다. 인허가 정규화·매칭, Visit Seoul 프로파일링·매칭·탐색에는 실험 모듈과 일회성 PowerShell/Python 검토가 함께 사용되었다. 최종 DB는 `data_pipeline/database/tea_express_visitseoul_completed.db`이다.
+초기 검토 DB는 `create_sbiz_review` 및 `load_verified_db` 경로에서 구축하였다. 인허가 정규화·매칭, Visit Seoul 프로파일링·매칭·탐색에는 실험 모듈과 일회성 PowerShell/Python 검토가 함께 사용되었다. 이 단계의 MVP 기준 DB는 `data_pipeline/database/tea_express_visitseoul_completed.db`이다. 후속 보강의 입력으로 사용하였다.
 
 **재현성 주의:** 원본 CSV, 수동 검토/승인 CSV, DB는 Git에서 제외한다. 현재 코드는 해당 로컬 입력과 단계별 검토 결과가 필요하므로 clean clone에서 한 번에 전부 재구축되는 자동화는 아니다. 공개 파일 및 검토 결정을 허용 범위 안에서 재현하는 절차/테스트 보완은 향후 과제이다. 승인 옵션은 검토 완료 후에만 사용한다.
 
@@ -637,6 +683,44 @@ python -m data_pipeline.experiments.web_crawling_demo
 python -m data_pipeline.experiments.api_verification_demo
 python -m data_pipeline.experiments.visitseoul_batch_demo
 ```
+
+### 10.4 후속 보강 및 오프라인 조회
+
+후속 보강은 로컬 입력·검토 결정이 준비된 상태에서 수행되었다. 아래 명령은 실제 수행한 주요 단계이며 청정 환경에서 모든 스냅샷을 복원하는 단일 실행 스크립트는 아니다. 수집 명령은 외부 API를 호출하므로 기존 스냅샷을 사용하는 경우 다시 실행하지 않는다.
+
+```powershell
+python -m data_pipeline.database.migrate_tourapi_snapshot
+python -m data_pipeline.quality.build_tourapi_enrichment_stage
+python -m data_pipeline.database.load_tourapi_enrichment
+python -m data_pipeline.database.load_tourapi_new_candidates
+python -m data_pipeline.database.load_tourapi_mixed_enrichment
+python -m data_pipeline.database.load_good_price_enrichment
+python -m data_pipeline.database.load_osm_enrichment
+```
+
+TourAPI 수집에는 `TOUR_API_KEY`, Tavily 검색 및 Gemini 추출에는 `TAVILY_API_KEY`, `GOOGLE_API_KEY` 설정이 사용되었다. 비공개 스테이징 CSV 및 매장 ID 목록을 관리하여 완료 매장 재검색을 방지하였다. 검토 및 적재 후 읽기 전용 View를 추가하여 최종 로컬 DB를 생성하였다.
+
+#### 오프라인 조회 (API 호출 없음)
+
+위에서 설명한 로컬 최종 스냅샷이 필요하다. 초기 Demo DB를 생성하는 것만으로 최종 스냅샷이 복원되지는 않는다.
+
+```powershell
+python -m data_pipeline.quality.offline_lookup 74 opening_hours
+python -m data_pipeline.quality.offline_lookup 240 opening_hours
+python -m data_pipeline.quality.offline_lookup 62 closed_days
+python -m data_pipeline.quality.offline_lookup 91 opening_hours
+python -m data_pipeline.quality.offline_lookup 138 opening_hours
+```
+
+Python 함수:
+
+```python
+from data_pipeline.quality.offline_lookup import get_store_evidence
+
+result = get_store_evidence(74, "opening_hours")
+```
+
+매장 정보, 대표 상세 정보, 관측 목록, 출처 메타데이터 및 관측 건수를 반환한다. SQLite를 읽기 전용으로 열며 관측 근거가 없으면 `no_evidence`, 유효하지 않은 매장 ID이면 `store_not_found`를 반환한다. 추천에 활용하기 전에 검토 상태 및 출처의 시설 범위를 해석해야 한다.
 
 ## 11. 실험 결과
 
@@ -768,7 +852,7 @@ SBIZ 106개는 주소/지역 누락 0개이며 의미적 분류가 완료된 106
 
 승인 관측값 8개(고유 출처 7개)를 활용하여 6개 매장을 보강하였다. 대표 후보 211개 유지, 출처/수집 이력 237개, 상세 6개, 근거 150개(신규 19개), 보고된 기존값 충돌 0건. 이 단계에서 신규 의미적 분류는 없었다.
 
-### 11.10 신규 발견 및 최종 MVP 스냅샷
+### 11.10 신규 발견 및 초기 MVP 기준 스냅샷
 
 추가 후보 6개 중 2개를 배제하고 1개(신옛찻집/그옛찻집)는 보류하였다. 반짝반짝빛나는는 주소·전화가 일치하는 다인茶人의 기존 레코드에 검토 연결하고 편강 율 플래그십&티하우스, 을지다방 2개를 새 대표 후보로 추가하였다. 신규 분류 5개를 적용하였다.
 
@@ -801,6 +885,90 @@ SBIZ 106개는 주소/지역 누락 0개이며 의미적 분류가 완료된 106
 
 12개 중 9개(75%)에 상세 행이 존재한다. 분류 완료는 출처 검토를 통한 찻집 적합성 확인이며 현재 영업, 모든 메뉴나 영업시간의 최신성, 상세 필드 전체의 완전성을 뜻하지 않는다. DB 전체 213개는 추천 가능한 확정 매장 수가 아니다.
 
+### 11.11 TourAPI 및 외부 공공 출처 정보 보강
+
+- 첫 서울 음식점 Smoke Test: HTTP 200, 결과 코드 0000, 전체 1,826건 중 5건 조회.
+- 카페·찻집 분류 수집: 총 302건(카페 287건, 찻집 13건, 기타음료점 2건).
+- Batch 01: 대상 15곳, 상세 API 호출 45회, 유효 응답 30건 및 빈 응답 15건. 영업시간·대표 메뉴·소개 정보는 15곳 모두 확보.
+- 이름과 건물 주소가 일치한 매장 6곳의 정보를 보강하고, 후보 검토 후 신규 차 중심 공간 4곳 추가.
+- 확장 수집: 콘텐츠 타입 12, 14, 38, 39에서 관광 레코드 7,577건 수집, API 요청 77회.
+- Batch 02: 대상 8곳, 보고된 요청 22회. 5건의 추가·보강(신규 매장 2곳 포함)과 3건의 제외. 복합 공간의 판매 시설 근거는 카페 정보와 구분하여 보존.
+- 대표 매장 수는 검토된 신규 매장 6곳의 추가로 213개에서 219개로 증가. 동일 건물 또는 유사 이름만 일치한 매장은 자동 병합하지 않음.
+
+**추가 실험:** OSM 조회에서 49,894개 레코드, 매칭 후보 11개가 보고되었으며 검토된 나무새찻집의 전화번호·영업시간과 카페진정성의 전화번호 근거가 적재되었다. 착한가격업소 데이터에서는 찻집순수의 아메리카노 2,000원 메뉴별 가격을 확보하였다. 출처별 관측 정보 확보이며 현장 영업 확인이 아니다.
+
+### 11.12 Tavily / Gemini 정보 보강
+
+결측 필드를 파악한 후 매장 식별 정보를 사용하여 검색하고, 출처 URL이 있는 구조화된 후보 값을 추출·스테이징한다. 검토된 일부 후보는 별도 DB 스냅샷에 반영하였다.
+
+| Batch | 검색 대상 | 후보 관측 정보 |
+|---|---:|---:|
+| 01 | 10 | 23 |
+| 02 | 50 | 85 |
+| 03 | 50 | 89 |
+| 04 | 50 | 54 |
+| 05 | 50 | 35 |
+| 06 | 8 | 10 |
+| **합계** | **218** | **296** |
+
+전체 219개 매장 중 218개(99.5%)에 대해 검색 시도를 완료했고, 82개 매장에서 후보 정보가 발견되었다. 나머지 ID 138은 검색 흐름에서 도로명 주소가 없어 제외되었다. 검색 완료는 정보 확보 또는 매장 검증 성공을 의미하지 않는다.
+
+6개 Batch의 로그에서 매장당 Tavily 1회와 Gemini 1회의 시도(각각 총 218회)가 보고됐으며, 이전 실험은 제외한 집계이다. 토큰 사용량 또는 요금 지표는 아니다. 공식 사이트, 관광 정보 페이지, 개인 블로그, 후기 등 다양한 출처가 포함됐고 출처 도메인만으로 정확성을 확정할 수 없다.
+
+마지막 공식 출처 검토에서 14건을 선정하였다. 실제 적재 결과는 결측값 채우기 10건, 관측 정보 추가 1건, 근거만 적재 3건으로 보고되었다. 근거 테이블은 253건에서 264건으로 증가했고 초기 스테이징 DB는 보존되었다.
+
+### 11.13 최종 오프라인 DB 스냅샷 및 품질 평가
+
+로컬 최종 스냅샷: `data_pipeline/database/tea_express_offline_ready.db`.
+
+| DB 객체 | 수량 |
+|---|---:|
+| `tea_houses` | 219 |
+| `place_sources` | 256 |
+| `collection_logs` | 300 |
+| `tea_house_details` | 26 |
+| `detail_evidence` | 264 |
+| `enrichment_candidates` | 296 |
+| `offline_field_observations` | 560 |
+
+View는 적재된 근거 264건, 미검증 후보 287건, 기존 근거와 매장·필드·값·URL이 정확히 일치하는 후보 9건을 포함한다. 560건 모두가 검증된 독립적인 사실은 아니다. 대표 카테고리가 `unknown`이 아닌 매장은 전체 219개 중 19개이다.
+
+#### 필드별 정보 확보율 (전체 219개 기준)
+
+| 필드 | 대표 필드 반영 | 출처 정보 확보 |
+|---|---:|---:|
+| 전화번호 | 48 (21.9%) | 46 (21.0%) |
+| 홈페이지 | 8 (3.7%) | 10 (4.6%) |
+| 카테고리 | 19 (8.7%) | 19 (8.7%) |
+| 영업 상태 | 0 (0.0%) | 0 (0.0%) |
+| 영업시간 | 24 (11.0%) | 77 (35.2%) |
+| 휴무일 | 14 (6.4%) | 38 (17.4%) |
+| 메뉴 | 16 (7.3%) | 57 (26.0%) |
+| 최소 가격 | 0 | 0 |
+| 최대 가격 | 0 | 0 |
+| 예약 여부 | 1 (0.5%) | 20 (9.1%) |
+| 주차 여부 | 5 (2.3%) | 31 (14.2%) |
+| 영어 메뉴 | 0 | 1 (0.5%) |
+| 영어 가능 직원 | 0 | 1 (0.5%) |
+| 영어 차 체험 | 0 | 1 (0.5%) |
+| 영어 홈페이지 | 3 (1.4%) | 3 (1.4%) |
+
+대표 필드 반영률은 대표 테이블의 값이 채워진 매장 수를 계산한다. 출처 정보 확보율은 미검증 후보를 포함한 View의 필드별 고유 매장 수이며 기존 근거와 정확히 일치하는 후보는 제외한다. 정확도 또는 대표 필드와 출처 관측값의 합집합을 뜻하지 않기 때문에 전화번호는 대표 필드보다 출처 정보 확보율이 낮을 수 있다. `price_range` 후보 4건은 `price_min`/`price_max`의 별도 관측으로 계산하지 않으며, 착한가격업소 메뉴별 가격 1건도 별개이다. 인허가 상태 근거가 있는 매장은 123개이며 실제 영업 상태와는 다르다.
+
+### 11.14 정보 충돌 보존 및 조회 검증
+
+다음은 고정된 DB 스냅샷의 사례이며 현재 실시간 영업시간을 안내하는 것이 아니다.
+
+| 매장 | 관측 정보 | 향후 Agent의 기대 동작 |
+|---|---|---|
+| 전통다원 (74) | Visit Seoul 11:00~21:20, TourAPI 10:30~21:20 | 10:45 영업 여부가 불확실하다고 설명 |
+| 편강 율 (240) | 10:00~18:00과 11:00~19:00의 차이 및 별도 판매 시설 근거 | 시설 범위를 구분하고 정보 불일치 설명 |
+| 월하보이 (62) | 서로 다른 휴무일 정보, 미검증 웹 후보만 존재 | 하나로 단정하지 않고 불확실성 전달 |
+| 오설록 현대미술관점 (91) | 공식 홈페이지 정보와 블로그 후보 | 적절한 공식 근거를 우선 고려하고 표기 중복 구분 |
+| 가화당 (138) | 영업시간 근거 없음 | 답변 유보 및 정보 부재 설명 |
+
+현재 조회 Tool은 근거를 반환하는 역할이며 영업시간 의미 정규화, 자동 충돌 판정 및 신뢰성 있는 현재 영업 여부 계산은 아직 구현하지 않았다.
+
 ## 12. 자동화 테스트
 
 pytest를 사용하여 단위 테스트(Unit Test) 및 통합 테스트(Integration Test)를 구현하였다.
@@ -816,7 +984,7 @@ pytest를 사용하여 단위 테스트(Unit Test) 및 통합 테스트(Integrat
 | Data Fusion | 15 |
 | Database Loading | 8 |
 | Pipeline Integration | 5 |
-| **합계** | **121** |
+| **이전 MVP 기준 합계** | **121** |
 
 ### 주요 테스트 범위
 
@@ -853,6 +1021,8 @@ python -m pytest data_pipeline/tests/test_pipeline.py -v
 
 **자동화 테스트 결과: 121 passed in 1.76s.** Visit Seoul 보강 후 실제 pytest 출력이며, Discovery 이후도 전체 통과했다고 사용자가 보고하였다. 기존 테스트 통과가 신규 모든 CSV 로더의 자동화 커버리지를 보장하지는 않는다. 인허가 반복 적재, 상세 정보 조회, 최종 DB 무결성은 별도 실행으로 확인하였다. pytest-asyncio 기본 fixture scope 경고는 실패가 아니며 향후 설정을 명시할 수 있다.
 
+**후속 테스트(2026-12-28):** 전체 테스트 127개 완료가 보고되었다. 전체 pytest 종료 요약이 제공되지 않았으므로 127개 전부 통과 또는 통과율을 별도로 확정하지 않는다. 기존 121개 통과는 이전 실험의 기록이다. 오프라인 조회 5개 사례(74, 240, 62, 91, 138)는 수동 실행 결과를 확인하였다. 최종 DB의 무결성 검사는 `ok`, 외래키 위반은 0건이었다. 검색 및 추출 모델의 정확도 검증과 자동 충돌 판정 테스트는 향후 과제이다.
+
 ## 13. 데이터 관리 정책 및 보안
 
 다음 데이터 관리 원칙을 적용한다.
@@ -875,18 +1045,18 @@ python -m pytest data_pipeline/tests/test_pipeline.py -v
 
 API 접근 권한이 해당 데이터의 무제한 저장, 재배포 및 결합 권한을 의미한다고 가정하지 않는다.
 
-공공데이터는 출처와 함께 로컬에 저장하며 지도 API 및 웹 실험 결과는 메모리상에서 처리한다. 공공데이터의 `checked_at`은 로컬 검토/적재 시각이며 원본 관측 시각이나 실시간 영업 확인 시각이 아니다. 최종 Git 사전 점검에서 Visit Seoul raw CSV 2개, 매칭·신규 후보 CSV 2개, 최종 DB 및 .env가 제외된 것을 확인하였다. Git 사전 점검에서 `.env`, raw/processed CSV, 후보·검증 SQLite DB가 ignore 대상이며 관련 추적 파일이 없음을 확인하였다. `git add --dry-run .gitignore data_pipeline/` 결과 코드·문서·테스트만 포함되었다. 이는 경로 수준 검사로 파일 내부에 하드코딩된 키나 Git 이력까지 검사한 것이 아니다. 원본 데이터·DB·인증 정보·복사된 지도 및 웹 응답은 커밋하지 않는다.
+공공데이터는 출처와 함께 로컬에 저장하며 Kakao/Google 지도 API 및 초기 직접 웹 크롤링 실험은 메모리상에서 처리하였다. 후속 Tavily 보강은 구조화된 후보 정보와 출처 URL을 비공개 로컬 실험 DB에 보존하였으며, 이용 및 재배포 권리가 확정되지 않았다. OSM 수집에는 OpenStreetMap contributors 및 ODbL 1.0이 기록되었고 배포 전 해당 의무를 확인해야 한다. 공공데이터의 `checked_at`은 로컬 검토/적재 시각이며 원본 관측 시각이나 실시간 영업 확인 시각이 아니다. 이전 MVP Git 사전 점검에서 Visit Seoul raw CSV 2개, 매칭·신규 후보 CSV 2개, 최종 DB 및 .env가 제외된 것을 확인하였다. Git 사전 점검에서 `.env`, raw/processed CSV, 후보·검증 SQLite DB가 ignore 대상이며 관련 추적 파일이 없음을 확인하였다. `git add --dry-run .gitignore data_pipeline/` 결과 코드·문서·테스트만 포함되었다. 이는 경로 수준 검사로 파일 내부에 하드코딩된 키나 Git 이력까지 검사한 것이 아니다. 새 스냅샷과 스테이징 파일은 커밋 전 제외 여부를 재확인해야 한다. 원본 데이터·DB·인증 정보·복사된 지도 및 웹 응답은 커밋하지 않는다.
 
 ## 14. 현재 한계점
 
-- 후보 213개 중 의미적 분류 12개, 미분류 201개. 현재 영업 및 상세 정보 최신성은 미검증.
+- 후보 219개 중 대표 카테고리 분류 19개, 미분류 200개. 현재 영업 및 상세 정보 최신성은 미검증.
 - 공개 데이터의 키워드/업종 기반 검색은 전체 서울 찻집을 포괄하지 않으며 재현율/정밀도 미측정.
 - 지도 API 영구 저장 및 통합 허용 범위 미확정.
 - 휴리스틱 매칭은 라벨 데이터로 보정하지 않았다. 수동 승인 경로는 마련했으나 입력 순서 및 별칭/이전/동일 주소의 서로 다른 매장 문제는 남아 있다.
 - 오래된 관측값·출처 충돌에 대한 자동 갱신 정책 및 좌표계 변환 보완 필요.
 - 상세 필드 전체, 가격·예약·주차·영어 메뉴 등은 불완전. 범용 웹 크롤러 및 실시간 상태 확인 미구현.
 - 검토 CSV와 원본 데이터가 Git에서 제외되어 clean clone 재구축은 추가 수동 절차 필요.
-- 신규 공공데이터 전용 회귀 테스트, 스키마 문서 동기화, 하드코딩 비밀정보 점검, V5 DB Tool 구현 필요.
+- 신규 공공데이터 전용 회귀 테스트, 스키마 문서 동기화, 하드코딩 비밀정보 점검, V5에 DB Tool 등록 및 추천 조건 기반 검색 구현 필요.
 
 ## 15. 개발 로드맵
 
@@ -937,12 +1107,21 @@ API 접근 권한이 해당 데이터의 무제한 저장, 재배포 및 결합 
 - [x] DB 무결성 및 기존 121개 테스트 통과
 - [x] Git ignore / dry-run 경로 점검
 
-### Phase 6 — 향후 확장
+### Phase 6 — 후속 정보 보강 및 오프라인 조회
+
+- [x] TourAPI 분류·수집·매칭 및 후속 적재
+- [x] OSM 및 공공 가격 보강 실험
+- [x] Tavily + Gemini 결측 필드 검색 및 후보 스테이징
+- [x] 공식 출처 검토 및 출처별 관측 보존
+- [x] 219개 매장, 560건 관측 View 및 읽기 전용 Tool
+- [x] 최종 DB 무결성 및 조회 Smoke Test
+
+### Phase 7 — 향후 확장
 
 - [ ] 파일 내용 및 Git 이력 비밀정보 점검, 문서 동기화와 GitHub 게시
 - [ ] 공공데이터 전용 회귀 테스트 및 재현 가능한 입력 준비
 - [ ] 영업 상태·상세 정보 보완 및 미분류 후보 검토
-- [ ] LangChain/LangGraph 학습 및 V5 읽기 전용 DB Tool 설계
+- [ ] LangChain/LangGraph 학습 및 읽기 전용 DB Tool의 V5 등록 및 조건 검색 설계
 
 ## 16. Tea-Express V5 연동 계획
 
@@ -962,26 +1141,28 @@ flowchart LR
 
 해당 아키텍처는 향후 설계 목표이며 아직 구현하지 않았다.
 
-V5 초기 실험에서는 `tea_express_visitseoul_completed.db`를 읽기 전용으로 연결하고, 분류가 완료된 허용 카테고리(`traditional_tea_house`, `tea_house`, `specialty_tea_shop`, `tea_experience_venue`)만 추천 후보로 조회하도록 설계한다. unknown은 유지하며 현재 영업을 추론하지 않는다. 아직 구현하지 않은 Tool 설계이다.
+V5 초기 실험에서는 `tea_express_offline_ready.db`를 읽기 전용으로 연결할 예정이다. `offline_lookup.py`의 `get_store_evidence` 함수는 구현 및 수동 테스트를 완료했으나 LangGraph Tool 등록 및 조건별 추천 기능은 아직 구현하지 않았다. 분류가 완료된 허용 카테고리(`traditional_tea_house`, `tea_house`, `specialty_tea_shop`, `tea_experience_venue`) 중심으로 후보를 필터링하고, 출처·검토 상태·시설 범위를 구분한다. 정보 충돌 시 불확실성을 전달하거나 답변을 유보한다. 오프라인 평가에서 외부 검색을 비활성화하고 온라인 조건과 별도로 비교한다. 정확성, 비용 및 응답 시간 개선은 향후 측정 대상이다.
 
 ## 17. 현재 개발 상태
 
 | 산출물 | 상태 |
 |---|---|
 | Core Pipeline / Demo / Live API | 구현 및 검증 완료: 실제 API hits 105, 비저장 |
-| 서울 공공데이터 최종 DB | 213개 후보, 출처 240개, 분류 12개, 상세 9개, 근거 165개 |
+| 서울 공공데이터 초기 MVP DB | 213개 후보, 출처 240개, 분류 12개, 상세 9개, 근거 165개 |
+| 최종 오프라인 DB | 219개 후보, 출처 256개, 분류 19개, 상세 26개, 근거 264개 |
+| 웹 후보 및 조회 View | 웹 후보 296건, View 560건(중복 및 미검증 포함) |
 | 초기 MVP 목표 10~30개 | 출처 기반 분류 기준 달성 |
-| 테스트 및 DB 무결성 | 121 passed, integrity ok, FK 위반 0 |
-| GitHub | 경로 사전 점검 완료, 커밋/푸시 미확인 |
+| 테스트 및 DB 무결성 | 이전 121 passed; 최신 127개 완료 보고; integrity ok; FK 위반 0 |
+| 오프라인 검색 Tool | 구현 및 5개 수동 조회 사례 확인 |
+| GitHub | 이전 경로 사전 점검 완료, 신규 변경사항 보안 확인·커밋 필요 |
 | V5 | 설계/구현 예정 |
 
-**최종 로컬 DB:** `data_pipeline/database/tea_express_visitseoul_completed.db`
+**최종 로컬 DB:** `data_pipeline/database/tea_express_offline_ready.db`
 
-다음 단계는 문서와 보안을 점검하고 LangChain/LangGraph 학습 및 V5 설계로 넘어가는 것이다. 201개 미분류 후보는 이후 점진적으로 검토한다.
+다음 단계는 문서와 보안을 점검하고 LangChain/LangGraph 및 V5 설계로 넘어가는 것이다. 200개 미분류 후보는 이후 점진적으로 검토한다. 실제 운영·가격·영어 지원 정보가 부족하므로 초기 오프라인 실험용 DB로 사용하며 상용 서비스 완성으로 간주하지 않는다.
 
 ---
 
-최종 업데이트: 2026-12-27
+최종 업데이트: 2026-12-28
 
-개발 체크포인트: Data Pipeline MVP — 서울 공공데이터 통합, 찻집 적합성 분류 및 세부 속성 보강.
-
+개발 체크포인트: Data Pipeline V1 — 초기 MVP 이후 다중 출처 정보 보강, 오프라인 DB 및 근거 조회 Tool.
