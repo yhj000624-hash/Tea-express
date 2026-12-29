@@ -1,40 +1,71 @@
-
 # Tea-Express Data Management Policy
 
 **English** | [한국어](./data_policy.ko.md)
 
-- Version: 0.1.0
+- Version: 0.2.0
 - Created: 2026-12-25
-- Status: Draft
+- Last updated: 2026-12-29
+- Status: MVP
 
 ## 1. Purpose
 
-This document defines the policies for data collection,
-validation, normalization, missing value handling,
-entity resolution, data integration, and quality assurance.
+This document defines the policies for data collection, validation, normalization, missing value handling, entity resolution, data integration, enrichment, and quality assurance.
 
-The objective is to build a reliable, traceable,
-and reproducible tea house database.
+The objective is to build a reliable, traceable, reproducible, and maintainable tea house database that supports the Tea-Express AI recommendation system.
 
 ## 2. Data Collection Policy
 
-### 2.1 Target Sources
+### 2.1 Primary Data Sources
 
-- Google Maps
-- Kakao Map
+The database primarily uses public datasets and open geographic data.
 
-Supplementary sources may include:
+| Data Source | Purpose |
+|---|---|
+| Small Enterprise and Market Service (SEMAS) | Business establishment information |
+| Seoul Restaurant Licensing Data | Restaurant registration and business status |
+| Visit Seoul Public Dataset | Tourism-related tea houses and destinations |
+| Korea Tourism Organization TourAPI | Tourism and cultural experience information |
+| OpenStreetMap (OSM) | Geographic and establishment information |
+| Good Price Store Public Dataset | Supplementary establishment information |
+
+Individual datasets are subject to their respective licenses, attribution requirements, and usage conditions.
+
+### 2.2 Google Maps and Kakao Map
+
+Google Maps Places API and Kakao Map API were explored and tested during the initial data collection phase.
+
+However, policy restrictions concerning long-term storage, integration, and redistribution led to a transition toward public datasets and open geographic data.
+
+Google Maps and Kakao Map are therefore not used as primary sources for constructing the persistent database.
+
+Future use of these services must comply with their applicable terms and storage restrictions.
+
+Restricted data must not be transferred into the permanent database or retained indirectly through normalization, integration, or AI processing.
+
+### 2.3 Supplementary Data Sources
+
+Additional information may be collected from:
 
 - Official business websites
 - Official social media accounts
 - Public tourism websites
+- Third-party websites
 - Direct business confirmation
+- Web search through Tavily
 
-### 2.2 Geographic Scope
+Gemini is used to extract structured information from retrieved content.
+
+Tavily and Gemini are processing tools rather than independent factual evidence sources. The original source of each factual claim must remain traceable.
+
+### 2.4 Geographic Scope
 
 All 25 administrative districts of Seoul, South Korea.
 
-### 2.3 Initial Search Keywords
+Geographic eligibility must be verified independently of search keywords and provider results.
+
+### 2.5 Search Keywords
+
+Initial search keywords include:
 
 - 찻집
 - 전통찻집
@@ -47,42 +78,56 @@ All 25 administrative districts of Seoul, South Korea.
 - Tea house
 - Tea room
 
-Search keywords may be revised after pilot collection.
+Keywords and filtering conditions may be expanded according to dataset characteristics and observed collection results.
 
-### 2.4 Collection Restrictions
+### 2.6 Collection Methods
 
-- Review provider terms before automated collection.
-- Verify permitted collection and storage methods.
-- Prefer authorized interfaces where available.
-- Respect applicable rate limits and access restrictions.
-- Do not bypass CAPTCHAs or access controls.
-- Store only data permitted by the relevant policies.
-- Stop collection when authorization is uncertain.
+Supported collection approaches include:
 
-Free automation libraries do not automatically grant
-permission to collect or retain provider data.
+- CSV and structured public dataset processing
+- Official API requests
+- Web search
+- Manual research and verification
+
+Collection methods must be documented for each data source.
+
+### 2.7 Collection Restrictions
+
+- Review applicable terms and licenses before collecting data.
+- Prefer authorized interfaces and public datasets.
+- Respect API quotas and access restrictions.
+- Do not bypass CAPTCHAs or other access controls.
+- Store and redistribute only permitted information.
+- Comply with source-specific attribution and retention requirements.
+- Suspend collection or storage when authorization is uncertain.
+
+Public accessibility does not automatically grant unrestricted reuse rights.
 
 ## 3. Data Provenance Policy
 
-Each provider record must maintain:
+Each source record must maintain, where applicable:
 
 - Data provider
-- Provider-specific place identifier
+- Source-specific record identifier
 - First collection timestamp
 - Latest collection timestamp
+- Original source URL
 
-Each successful discovery event must maintain:
+If a dataset does not provide a stable identifier, a documented internal identification method may be used. Generated identifiers must not be represented as original provider identifiers.
 
-- Search keyword
+Each successful collection event must retain:
+
+- Search keyword or filtering condition
 - Search region
 - Collection timestamp
 - Collection method
 - Collection run identifier
 
-All timestamps must use UTC and ISO 8601 format.
+Dataset releases, file versions, and download dates should also be recorded when available.
 
-Failed searches and zero-result searches must be
-recorded in separate execution logs.
+All timestamps must use a consistent UTC ISO 8601 format.
+
+Failed requests and zero-result searches should be recorded separately in execution logs.
 
 ## 4. Data Validation Policy
 
@@ -96,15 +141,14 @@ A canonical tea house record must contain:
 - Business status
 - Creation and update timestamps
 
-A provider record must contain:
+A source record must contain:
 
-- Provider name
-- Provider-specific place ID
+- Provider identifier
+- Source-specific or documented internal record identifier
 - Original business name
 - Collection timestamps
 
-Incomplete records must be excluded from the canonical
-database or assigned to manual review.
+Incomplete records must be excluded from canonical integration or assigned to manual review.
 
 ### 4.2 Value Validation
 
@@ -119,12 +163,25 @@ database or assigned to manual review.
 - Required strings must not be empty.
 - Foreign key relationships must be valid.
 
-Geographic eligibility for Seoul must be verified
-separately from coordinate range validation.
+Valid coordinate ranges alone do not establish geographic eligibility for Seoul.
+
+### 4.3 Tea House Relevance
+
+Valid business information does not necessarily mean that a business is a relevant tea house.
+
+Candidate relevance must be assessed using:
+
+- Business name
+- Business category
+- Available descriptions
+- Menu information
+- Tea-related products or experiences
+
+Ambiguous businesses should be assigned to manual review rather than automatically accepted or excluded.
 
 ## 5. Missing Value Policy
 
-Missing factual information must not be imputed.
+Missing factual information must not be imputed without supporting evidence.
 
 | Data Type | Missing Value |
 |---|---|
@@ -138,190 +195,148 @@ Missing factual information must not be imputed.
 | Parking availability | unknown |
 | English language support | unknown |
 
-A confirmed zero review count must be stored as 0.
-
-A missing review count must be stored as NULL.
+A confirmed zero review count must be stored as 0. An unavailable review count must be stored as NULL.
 
 For availability fields:
 
-- yes: affirmative evidence exists
-- no: negative evidence exists
-- unknown: evidence is insufficient
+- `yes`: affirmative evidence exists
+- `no`: negative evidence exists
+- `unknown`: sufficient evidence is unavailable
 
-Absence of information must not be interpreted as no.
+The absence of information must not be interpreted as `no`.
 
 ## 6. Data Normalization Policy
 
-Original provider values must be preserved where
-storage is permitted.
+Original source values must be preserved where storage is permitted.
 
-Normalized values are used for comparison
-and canonical data integration.
+Normalized values are used for comparison, validation, and canonical data integration.
 
 ### 6.1 Business Names
 
 - Apply Unicode normalization.
-- Remove leading and trailing whitespace.
+- Remove unnecessary whitespace.
 - Standardize repeated whitespace.
 - Apply case folding for English comparisons.
-- Preserve meaningful branch identifiers.
+- Preserve meaningful business names and branch identifiers.
 - Do not invent English translations.
-- Do not remove meaningful business name components.
 
 ### 6.2 Addresses
 
 - Standardize whitespace and punctuation.
-- Separate administrative district information.
+- Extract administrative district information where possible.
 - Preserve road name and land lot addresses.
 - Preserve building numbers and unit identifiers.
-- Do not assume different address formats are conflicts.
+- Do not assume that different address formats represent conflicting locations.
 - Compare equivalent addresses when verified.
 
 ### 6.3 Phone Numbers
 
 - Remove formatting characters for comparison.
 - Standardize Korean country code formats.
-- Preserve the original value where permitted.
 - Store phone numbers as text.
+- Preserve original values where permitted.
 
 ### 6.4 Coordinates
 
 - Use WGS84 latitude and longitude.
-- Validate the coordinate reference system.
-- Calculate distances using the Haversine formula.
+- Validate the original coordinate reference system.
+- Transform coordinates when necessary.
+- Calculate geographic distances using the Haversine formula.
 - Do not invent missing coordinates.
 
-### 6.5 Categories
+### 6.5 Business Categories
 
-Map provider-specific categories to a standardized
-category taxonomy.
+Source-specific categories are mapped to a standardized taxonomy:
 
-Initial categories:
+- `traditional_tea_house`
+- `tea_house`
+- `specialty_tea_shop`
+- `tea_experience_venue`
+- `other`
+- `unknown`
 
-- traditional_tea_house
-- tea_house
-- specialty_tea_shop
-- tea_experience_venue
-- other
-- unknown
-
-Category mappings must be documented and validated.
+Category mappings must be documented and reviewed.
 
 ## 7. Entity Resolution Policy
 
-### 7.1 Within-provider Deduplication
+### 7.1 Within-source Deduplication
 
-Use the following composite identifier:
+Use the composite identifier:
 
-(provider, source_place_id)
+`(provider, source_place_id)`
 
-Repeated discoveries of the same provider record
-must not create duplicate provider records.
+Repeated discoveries of the same source record must not create duplicate source records.
 
-Collection events must be retained separately.
+Collection events should be retained separately.
 
-### 7.2 Cross-provider Candidate Generation
+### 7.2 Cross-source Candidate Generation
 
-Generate potential matching pairs using:
+Potential matching records are identified using:
 
-- Geographic proximity
 - Normalized business names
-- Normalized phone numbers
 - Normalized addresses
+- Normalized phone numbers
+- Geographic proximity
 
-Candidate generation must not rely exclusively
-on one field or administrative district.
+Candidate identification should not depend exclusively on a single feature.
 
-### 7.3 Initial Matching Features
+### 7.3 Matching Features and Weights
 
-| Feature | Initial Weight |
+| Matching Feature | Initial Weight |
 |---|---:|
 | Business name similarity | 0.35 |
 | Address similarity | 0.30 |
 | Phone number match | 0.20 |
 | Geographic proximity | 0.15 |
+| Total | 1.00 |
 
-The weights are provisional and must be validated
-using manually labeled matching pairs.
+These weights represent the initial matching configuration and are subject to further validation.
 
 ### 7.4 Feature Scoring
 
-Business name:
+| Feature | Scoring Rule |
+|---|---|
+| Business name | String similarity between 0 and 1 |
+| Address | 1 for verified equivalent addresses; 0 for verified non-equivalent addresses |
+| Phone number | 1 for matching normalized numbers; 0 for different numbers |
+| Geographic proximity | 1 within 30 m; 0.5 above 30 m and within 100 m; 0 above 100 m |
 
-- Fuzzy string similarity normalized to 0–1.
+Unavailable features are excluded from score calculation rather than treated as mismatches.
 
-Address:
+### 7.5 Matching Score and Evidence Coverage
 
-- 1.0: verified equivalent address
-- 0.0: verified non-equivalent address
-- Missing: insufficient information
+The matching score is calculated using the available features:
 
-Phone number:
+`score = sum(weight_i × similarity_i) / sum(available_weight_i)`
 
-- 1.0: normalized numbers match
-- 0.0: normalized numbers differ
-- Missing: insufficient information
+Evidence coverage is calculated as:
 
-Geographic proximity:
+`coverage = sum(available_weight_i)`
 
-- 1.0: distance <= 30 meters
-- 0.5: distance > 30 and <= 100 meters
-- 0.0: distance > 100 meters
-- Missing: insufficient coordinate information
+Both values must be considered when determining whether records represent the same business.
 
-Distance thresholds are experimental.
-
-### 7.5 Missing Feature Handling
-
-Unavailable features must not be treated as mismatches.
-
-Matching score:
-
-    score = sum(weight_i * similarity_i)
-            / sum(available_weight_i)
-
-Evidence coverage:
-
-    coverage = sum(available_weight_i)
-
-The matching score and evidence coverage
-must be evaluated together.
+If no matching features are available, the score is undefined and the records must not be automatically merged.
 
 ### 7.6 Initial Matching Decision Rules
 
-Automatic merge candidate:
-
-- Matching score >= 0.90
-- Evidence coverage >= 0.70
-- Business name similarity >= 0.80
-- Sufficient independent corroborating evidence
-- No unresolved conflicting information
+| Decision | Conditions |
+|---|---|
+| Automatic merge candidate | Score ≥ 0.90, coverage ≥ 0.70, name similarity ≥ 0.80, sufficient corroborating evidence, and no unresolved conflicts |
+| Manual review | Score ≥ 0.70 without satisfying automatic merge requirements, insufficient coverage, or conflicting information |
+| Separate entity candidate | Score below 0.70, coverage ≥ 0.70, and no unresolved conflicts |
 
 Independent corroboration requires:
 
-- Matching address and phone number; or
-- Matching address or phone number,
-  together with geographic distance <= 30 meters.
+- Matching addresses and phone numbers; or
+- A matching address or phone number together with a geographic distance of no more than 30 meters.
 
-Manual review:
+Automatic merge candidates should be manually validated during pilot testing.
 
-- Matching score >= 0.70 but automatic merge
-  requirements are not satisfied; or
-- Evidence coverage < 0.70; or
-- Conflicting information exists.
-
-Separate entity candidate:
-
-- Matching score < 0.70
-- Evidence coverage >= 0.70
-- No unresolved conflicting information
-
-All automatic merge candidates must be manually
-validated during the initial pilot.
+These thresholds are experimental rather than empirically optimized.
 
 ### 7.7 Conflict Handling
 
-Do not automatically merge records when:
+Automatic merging must be prevented when:
 
 - Verified addresses conflict.
 - Normalized phone numbers conflict.
@@ -329,110 +344,140 @@ Do not automatically merge records when:
 - Branch identifiers indicate different locations.
 - Multiple plausible matches remain unresolved.
 
-Potential conflicts must be reviewed.
-
-Matching phone numbers or coordinates alone
-are not sufficient proof of entity identity.
+Matching phone numbers or coordinates alone are insufficient to establish entity identity.
 
 ### 7.8 Cluster Consistency
 
-Do not merge multiple records solely because
-individual matching pairs form a connected chain.
+Records must not be merged solely because individual matching pairs form a connected chain.
 
-Check for contradictory branch, address,
-and location information across the entire group.
+Address, branch, phone number, and location consistency should be checked across the entire entity group.
 
 ## 8. Data Integration Policy
 
 ### 8.1 Canonical Records
 
-Each verified physical tea house receives
-one internal tea_house_id.
+Each identified physical tea house receives one internal `tea_house_id`.
 
-Multiple provider records may reference
-the same canonical tea house.
+Multiple source records may reference the same canonical record.
 
 ### 8.2 Source Preservation
 
-Provider-specific information must remain separate.
+The following source-specific information must remain traceable:
 
-In particular:
-
-- Provider IDs
-- Ratings
-- Review counts
+- Source identifiers
 - Original business names
 - Original addresses
+- Ratings and review counts
 - Collection timestamps
 
-Ratings from different providers must not
-be automatically averaged.
+Ratings from different providers must not be automatically averaged.
 
-### 8.3 Conflicting Values
+### 8.3 Conflicting Information
 
-When provider values differ:
+When sources provide conflicting values:
 
-- Preserve permitted source-specific values.
-- Prefer directly verified official information.
-- Consider source reliability and information recency.
-- Do not assume that newer information is always correct.
+- Preserve permitted source-specific information.
+- Prefer directly verified and authoritative information.
+- Consider source reliability, relevance, and recency.
+- Do not assume newer information is always correct.
 - Record the selected value and its supporting source.
 - Assign unresolved conflicts to manual review.
 
-## 9. Evidence Verification Policy
+Verified values must not be overwritten by missing values.
 
-Additional factual claims require traceable evidence.
+## 9. Data Enrichment and Evidence Verification Policy
 
-This includes:
+### 9.1 Data Enrichment
 
-- English menu availability
-- English-speaking staff
-- English tea experiences
-- English website availability
+Data enrichment supplements missing or incomplete information in the canonical database.
+
+Target fields include:
+
+- Business operating status
+- Opening hours and closed days
+- Menu and price information
 - Reservation availability
 - Parking availability
+- Official website
+- English language support
+- Tea-related experiences
 
-Verified claims must be supported by evidence records.
+### 9.2 AI-Assisted Enrichment
 
-Online evidence must include a source URL.
+Tavily is used to retrieve relevant web information, and Gemini is used to extract structured information.
 
-Direct confirmation requires a traceable record.
+The enrichment process follows these principles:
 
-Evidence excerpts may only be stored when permitted.
+- Extract factual information from retrieved sources.
+- Do not generate unsupported business information.
+- Verify that the evidence refers to the correct establishment.
+- Preserve the original source URL.
+- Validate extracted values before database integration.
+- Retain `NULL` or `unknown` when evidence is insufficient.
+- Assign ambiguous or contradictory results to manual review.
 
-AI-generated assumptions are not factual evidence.
+AI-generated information alone is not considered verified evidence.
 
-## 10. Update Policy
+### 9.3 Evidence Management
 
-- Preserve the original created_at timestamp.
-- Update last_collected_at after successful collection.
-- Update updated_at when stored information changes.
-- Do not overwrite verified values with missing values.
+Evidence records should identify:
+
+- Related tea house
+- Target field
+- Observed value
+- Source type
+- Original source URL or traceable direct confirmation
+- Verification timestamp
+
+Evidence excerpts may only be retained when permitted.
+
+AI-generated summaries must not substitute for original factual evidence.
+
+## 10. Update and Maintenance Policy
+
+- Preserve the original `created_at` timestamp.
+- Update `last_collected_at` after successful collection.
+- Update `updated_at` when stored information changes.
 - Recheck conflicting or potentially outdated information.
-- Respect provider-specific retention requirements.
+- Respect source-specific retention requirements.
+- Maintain review records for unresolved issues.
 
-Permanently closed businesses must be excluded
-from active recommendations.
+Permanently closed businesses must be excluded from active recommendations.
 
-Retention of closed business records is subject
-to applicable storage policies.
+Temporarily closed businesses should be handled according to the user's request and recommendation context.
+
+Retention of closed business records remains subject to applicable data policies.
 
 ## 11. Data Quality Metrics
 
-The pipeline should report:
+### 11.1 Collection Quality
 
 - Total collected records
-- Valid record count
-- Invalid record count
+- Valid and invalid record counts
+- Collection success and failure counts
 - Missing value rate by field
-- Within-provider duplicate count
-- Cross-provider matched count
+- Geographic coverage
+
+### 11.2 Integration Quality
+
+- Within-source duplicate count
+- Cross-source matched count
+- Unique canonical tea house count
 - Manual review count
 - Unresolved conflict count
-- Unique canonical tea house count
-- Collection success and failure counts
 
-Entity resolution should additionally be evaluated using:
+### 11.3 Enrichment Quality
+
+- Number of enriched records
+- Field completeness before and after enrichment
+- Evidence-backed field count
+- Unresolved or ambiguous information count
+
+Field completeness does not necessarily indicate factual accuracy.
+
+### 11.4 Entity Resolution Evaluation
+
+Future evaluation should include:
 
 - Precision
 - Recall
@@ -440,38 +485,59 @@ Entity resolution should additionally be evaluated using:
 - False merge count
 - Missed match count
 
-Evaluation requires manually labeled reference pairs.
+Reliable evaluation requires manually labeled reference pairs.
 
 ## 12. Logging and Reproducibility
 
-Each collection run should record:
+Each collection or processing run should record:
 
 - Run identifier
-- Provider
-- Search configuration
+- Data source
+- Dataset version or search configuration
 - Start and end timestamps
 - Collection method
-- Result counts
+- Processing results
 - Error messages
 - Pipeline version
 - Matching configuration version
 
-Do not include credentials or prohibited provider
-content in execution logs.
+Intermediate datasets, database snapshots, and review queues may be retained when permitted.
 
-## 13. Current Limitations
+API keys, credentials, personal information, and restricted provider content must not be included in public repositories or execution logs.
 
-- Provider collection and storage permissions
-  have not yet been verified.
-- Actual field availability remains unknown.
-- Matching weights and thresholds are experimental.
-- A labeled entity resolution dataset is not yet available.
-- English language support may require manual verification.
-- Seoul-wide search coverage does not guarantee
-  an exhaustive inventory of tea houses.
+## 13. Database and Agent Integration
 
-## 14. Related Documents
+The canonical database is intended to support the planned LangGraph-based V5 architecture.
+
+The database will provide structured candidate information through dedicated database tools.
+
+Agent-generated evaluations must remain separate from factual establishment information.
+
+Recommendation decisions should consider:
+
+- Database information
+- User requirements
+- Evidence quality
+- Information freshness
+- Additional verification when required
+
+Agent recommendations must not automatically modify verified database information.
+
+## 14. Current Limitations
+
+- Public datasets do not provide an exhaustive inventory of Seoul tea houses.
+- Business names and categories may differ between sources.
+- Source records may contain outdated information.
+- Some businesses require manual relevance verification.
+- Google Maps and Kakao Map data retention and integration are restricted by provider policies.
+- English language support information remains difficult to verify.
+- AI-assisted enrichment may produce incomplete or incorrect extractions.
+- Matching weights and thresholds require further empirical evaluation.
+- Data licenses and redistribution conditions must be reviewed separately for each source.
+
+## 15. Related Documents
 
 - [Schema Design](./schema.md)
 - [Data Dictionary](./data_dictionary.md)
 - [SQL Schema](./schema.sql)
+- [Data Pipeline README](../README.md)

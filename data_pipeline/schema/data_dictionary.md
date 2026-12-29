@@ -1,296 +1,413 @@
-
 # Tea-Express Data Dictionary
 
 **English** | [한국어](./data_dictionary.ko.md)
 
-- Version: 0.1.0
-- Created: 2026-12-25
-- Status: Draft
+- Version: 0.2.0
+- Initial creation date: 2026-12-25
+- Last updated: 2026-12-29
+- Status: Implemented / In Development
 - Database: SQLite
 
 ## 1. Overview
 
-This document defines the fields, data types, constraints,
-data sources, and missing value policies for the
-Tea-Express database.
+This document defines the fields, data types, constraints, data sources, and missing value management rules of the Tea-Express database.
 
-The database separates canonical tea house information,
-provider-specific records, collection metadata,
-and evidence-based supplementary information.
+Canonical establishment information, provider-specific records, detailed attributes, collection metadata, and supporting evidence are managed separately.
 
-## 2. Field Definition Conventions
+The database is designed to support multi-source data integration and enrichment using public datasets, tourism data, and additional web-based information.
 
-### Required Status
+It is intended to provide structured establishment information for the future LangGraph-based Tea-Express V5 agent.
+
+## 2. Common Field Definitions
+
+### 2.1 Required Fields
 
 | Value | Description |
 |---|---|
 | Yes | A value must be stored |
 | No | NULL is permitted |
-| Conditional | Required under specified conditions |
+| Conditional | Required under specific conditions |
 
-### Data Source Types
+### 2.2 Data Source Types
 
-| Source | Description |
+| Type | Description |
 |---|---|
-| Provider | Google Maps or Kakao Map |
-| System | Generated internally by the database or pipeline |
-| Derived | Generated through normalization or integration |
-| Enrichment | Verified through supplementary sources |
+| Provider | Information collected from external data providers, including public datasets, tourism data, and map APIs |
+| System | Information generated internally by the database or pipeline |
+| Derived | Information generated through normalization, classification, deduplication, or data integration |
+| Enrichment | Information obtained through additional data sources and supporting evidence |
 
-### Data Types
+### 2.3 Primary Data Providers
+
+| Data Provider | Information Used |
+|---|---|
+| SEMAS commercial establishment data | Basic establishment information, addresses, coordinates, and business categories |
+| Seoul restaurant licensing data | Establishment information, addresses, licensing, and operational information |
+| Visit Seoul | Tourism and tea house-related information |
+| Korea Tourism Organization TourAPI | Tourism, experiences, and detailed establishment information |
+| OpenStreetMap | Geographic and establishment information |
+| Good Price Store public data | Price-related and establishment information |
+| Official websites and publicly accessible web pages | Opening hours, menus, facilities, and international visitor support |
+| Google Places API | Initial collection experiments and permitted retrieval |
+| Kakao Local API | Initial collection experiments and permitted retrieval |
+
+Tavily is used as a web search tool, while Gemini is used for information extraction and structuring. Neither tool is treated as an original source of factual establishment information.
+
+### 2.4 Data Types
 
 | Type | Description |
 |---|---|
 | INTEGER | Integer values |
 | REAL | Floating-point values |
-| TEXT | Strings and ISO 8601 timestamps |
-| JSON (TEXT) | Structured JSON stored as text |
+| TEXT | Strings and timestamp information |
+| JSON (TEXT) | Valid JSON structures stored as TEXT |
 
-All timestamps should be stored in UTC using ISO 8601.
+All timestamps should be stored in UTC using an ISO 8601 format.
 
-Example: 2026-12-25T10:00:00Z
+Example: `2026-12-25T10:00:00Z`
+
+### 2.5 Missing Value Representation
+
+| Representation | Meaning |
+|---|---|
+| NULL | Information is absent or has not been obtained |
+| unknown | Insufficient evidence to determine the status |
+| no | Evidence confirms that a service or feature is unavailable |
+| 0 | A numerical value has been confirmed to be zero |
+
+NULL, unknown, no, and zero represent different conditions and must be managed separately.
 
 ## 3. Table: tea_houses
 
-Stores canonical information about unique physical tea houses.
+Stores canonical tea house information after entity resolution and deduplication.
 
-One record represents one physical establishment.
+Each record is intended to represent one physical establishment.
 
-| Field | Type | Required | Source | Description |
+### 3.1 Field Definitions
+
+| Field Name | Type | Required | Source | Description |
 |---|---|---|---|---|
-| tea_house_id | INTEGER | Yes | System | Primary key |
-| name_ko | TEXT | Conditional | Provider / Enrichment | Korean name |
-| name_en | TEXT | Conditional | Provider / Enrichment | English name |
-| road_address | TEXT | Conditional | Provider / Derived | Road name address |
-| jibun_address | TEXT | Conditional | Provider / Derived | Land lot address |
-| latitude | REAL | Conditional | Provider | Latitude |
-| longitude | REAL | Conditional | Provider | Longitude |
-| phone | TEXT | No | Provider / Enrichment | Phone number |
-| category | TEXT | No | Derived | Standardized category |
-| business_status | TEXT | Yes | Provider / Enrichment | Business operating status |
-| district | TEXT | No | Derived | Administrative district |
-| website_url | TEXT | No | Provider / Enrichment | Official website |
-| created_at | TEXT | Yes | System | Initial creation timestamp |
+| tea_house_id | INTEGER | Yes | System | Internal unique identifier and primary key |
+| name_ko | TEXT | Conditional | Provider / Enrichment | Korean establishment name |
+| name_en | TEXT | Conditional | Provider / Enrichment | English establishment name |
+| road_address | TEXT | Conditional | Provider / Derived | Road-name address |
+| jibun_address | TEXT | Conditional | Provider / Derived | Land-lot address |
+| latitude | REAL | Conditional | Provider / Enrichment | Canonical latitude |
+| longitude | REAL | Conditional | Provider / Enrichment | Canonical longitude |
+| phone | TEXT | No | Provider / Enrichment | Canonical phone number |
+| category | TEXT | No | Derived | Standardized establishment category |
+| business_status | TEXT | Yes | Provider / Derived / Enrichment | Integrated business status |
+| district | TEXT | No | Provider / Derived | Administrative district of Seoul |
+| website_url | TEXT | No | Provider / Enrichment | Verified official website URL |
+| created_at | TEXT | Yes | System | Initial registration timestamp |
 | updated_at | TEXT | Yes | System | Last update timestamp |
 
-### Constraints
+### 3.2 Constraints
 
-- tea_house_id: PRIMARY KEY
-- At least one non-empty name must exist.
-- At least one address or a valid coordinate pair must exist.
-- Latitude must be between -90 and 90.
-- Longitude must be between -180 and 180.
-- Latitude and longitude must be provided together.
-- Phone numbers must be stored as text.
+- `tea_house_id`: Primary Key.
+- At least one Korean or English establishment name must exist.
+- An address or a valid latitude and longitude pair must exist.
+- Latitude range: -90 to 90.
+- Longitude range: -180 to 180.
+- Latitude and longitude must both exist or both be NULL.
+- Phone numbers are stored as strings rather than numerical values.
 
-### Business Status
+### 3.3 Establishment Categories
 
-Allowed values:
+| Value | Description |
+|---|---|
+| traditional_tea_house | Traditional Korean tea house |
+| tea_house | General tea house or tea room |
+| specialty_tea_shop | Specialty tea shop |
+| tea_experience_venue | Tea ceremony or tea culture experience venue |
+| other | Other establishment |
+| unknown | Unclassified establishment |
 
-- operational
-- temporarily_closed
-- permanently_closed
-- unknown
+Canonical categories are determined through normalization and review when necessary, rather than automatically copying source-specific business categories.
 
-Default: unknown
+### 3.4 Business Status
 
-### Missing Value Policy
+| Value | Description |
+|---|---|
+| operational | Currently operating |
+| temporarily_closed | Temporarily closed |
+| permanently_closed | Permanently closed |
+| unknown | Unverified status |
 
-- Missing optional fields: NULL
-- Unverified business status: unknown
-- Missing both names: exclude from the canonical table
-- Missing all location information: manual review
+Default value: `unknown`
+
+Administrative licensing status may not always reflect the actual operational status of an establishment. Source meaning and information freshness should therefore be considered.
+
+### 3.5 Missing Value Management
+
+- Missing optional fields: NULL.
+- Unverified business status: unknown.
+- Both establishment names missing: exclude from canonical storage.
+- Both address and coordinates missing: retain for review.
+- Unverified official website: NULL.
 
 ## 4. Table: place_sources
 
-Stores provider-specific information.
+Stores provider-specific establishment information and original source identifiers.
 
-Multiple provider records may refer to the same tea house.
+Multiple records from different providers may reference the same canonical tea house.
 
-| Field | Type | Required | Source | Description |
+### 4.1 Field Definitions
+
+| Field Name | Type | Required | Source | Description |
 |---|---|---|---|---|
-| source_record_id | INTEGER | Yes | System | Primary key |
-| tea_house_id | INTEGER | Yes | System | Foreign key |
-| provider | TEXT | Yes | System | Data provider |
-| source_place_id | TEXT | Yes | Provider | Provider-specific place ID |
-| source_name | TEXT | Yes | Provider | Original place name |
-| source_address | TEXT | No | Provider | Original address |
-| source_latitude | REAL | No | Provider | Original latitude |
-| source_longitude | REAL | No | Provider | Original longitude |
-| source_phone | TEXT | No | Provider | Original phone number |
-| source_category | TEXT | No | Provider | Original category |
-| source_business_status | TEXT | No | Provider | Original business status |
-| rating | REAL | No | Provider | Provider-specific rating |
-| review_count | INTEGER | No | Provider | Number of reviews |
-| source_url | TEXT | No | Provider | Map listing URL |
-| source_website_url | TEXT | No | Provider | Listed website URL |
-| first_collected_at | TEXT | Yes | System | First collection timestamp |
+| source_record_id | INTEGER | Yes | System | Source record primary key |
+| tea_house_id | INTEGER | Yes | System | Canonical establishment foreign key |
+| provider | TEXT | Yes | System | Data provider identifier |
+| source_place_id | TEXT | Yes | Provider / Derived | Unique source-specific record identifier |
+| source_name | TEXT | Yes | Provider | Establishment name provided by the source |
+| source_address | TEXT | No | Provider | Address provided by the source |
+| source_latitude | REAL | No | Provider | Latitude provided by the source |
+| source_longitude | REAL | No | Provider | Longitude provided by the source |
+| source_phone | TEXT | No | Provider | Phone number provided by the source |
+| source_category | TEXT | No | Provider | Original establishment category |
+| source_business_status | TEXT | No | Provider / Derived | Source-specific operational or administrative status |
+| rating | REAL | No | Provider | Source-specific rating |
+| review_count | INTEGER | No | Provider | Source-specific review count |
+| source_url | TEXT | No | Provider / Enrichment | Original dataset or establishment information URL |
+| source_website_url | TEXT | No | Provider | Website URL provided by the source |
+| first_collected_at | TEXT | Yes | System | Initial collection timestamp |
 | last_collected_at | TEXT | Yes | System | Latest collection timestamp |
 
-### Constraints
+### 4.2 Source Identifier Management
 
-- source_record_id: PRIMARY KEY
-- tea_house_id: FOREIGN KEY
-- UNIQUE(provider, source_place_id)
-- provider: google_maps or kakao_map
-- rating: between 0 and 5 when using a verified five-point scale
-- review_count: non-negative integer
+Provider-issued unique identifiers are preferred whenever available.
 
-### Missing Value Policy
+Examples include:
 
-- Missing optional provider information: NULL
-- Missing provider place ID: manual review
-- Missing rating: NULL, not zero
-- Missing review count: NULL
-- Confirmed zero reviews: 0
+- Commercial establishment identification numbers
+- Business licensing management numbers
+- TourAPI content IDs
+- OpenStreetMap element identifiers
+- Map service place IDs
 
-Provider-specific values must not be overwritten by
-values from another provider.
+If an original unique identifier is unavailable, the record should only be stored when a reproducible and collision-resistant identifier generation rule has been defined.
+
+The permitted `provider` codes and source identifier formats follow the definitions in the SQL schema and respective database loading modules.
+
+### 4.3 Constraints
+
+- `source_record_id`: Primary Key.
+- `tea_house_id`: Foreign Key.
+- UNIQUE(provider, source_place_id).
+- Source name and source identifier must not be empty.
+- Ratings using a five-point scale must be between 0 and 5.
+- Review counts must be non-negative integers.
+- Latitude and longitude must remain within valid ranges.
+- Coordinate pair integrity must be maintained.
+- The latest collection timestamp must not precede the initial collection timestamp.
+
+### 4.4 Missing Value Management
+
+- Missing optional fields: NULL.
+- Missing source identifier: review or apply an approved identifier generation rule.
+- Unavailable rating: NULL.
+- Unavailable review count: NULL.
+- Confirmed zero reviews: 0.
+
+Information from one provider must not overwrite records belonging to another provider.
 
 ## 5. Table: tea_house_details
 
-Stores supplementary facilities, services,
-and international user support information.
+Stores detailed establishment attributes, visitor facilities, and international visitor support information.
 
-| Field | Type | Required | Source | Description |
+### 5.1 Field Definitions
+
+| Field Name | Type | Required | Source | Description |
 |---|---|---|---|---|
-| tea_house_id | INTEGER | Yes | System | Primary and foreign key |
-| opening_hours | JSON (TEXT) | No | Provider / Enrichment | Weekly opening hours |
+| tea_house_id | INTEGER | Yes | System | Primary key and establishment foreign key |
+| opening_hours | JSON (TEXT) | No | Provider / Enrichment | Opening hours by day |
 | closed_days | JSON (TEXT) | No | Provider / Enrichment | Regular closing days |
-| menu | JSON (TEXT) | No | Provider / Enrichment | Menu information |
-| price_min | INTEGER | No | Provider / Enrichment | Minimum verified price |
-| price_max | INTEGER | No | Provider / Enrichment | Maximum verified price |
+| menu | JSON (TEXT) | No | Provider / Enrichment | Verified menu information |
+| price_min | INTEGER | No | Provider / Enrichment | Minimum observed price |
+| price_max | INTEGER | No | Provider / Enrichment | Maximum observed price |
 | currency | TEXT | Conditional | Provider / Enrichment | Currency code |
 | reservation_available | TEXT | Yes | Provider / Enrichment | Reservation availability |
 | parking_available | TEXT | Yes | Provider / Enrichment | Parking availability |
-| english_menu | TEXT | Yes | Enrichment | English menu availability |
-| english_speaking_staff | TEXT | Yes | Enrichment | English-speaking staff |
-| english_tea_experience | TEXT | Yes | Enrichment | English tea experience |
-| english_website | TEXT | Yes | Enrichment | English website availability |
+| english_menu | TEXT | Yes | Provider / Enrichment | English menu availability |
+| english_speaking_staff | TEXT | Yes | Provider / Enrichment | English-speaking staff availability |
+| english_tea_experience | TEXT | Yes | Provider / Enrichment | English-language tea experience availability |
+| english_website | TEXT | Yes | Provider / Enrichment | English website availability |
 | updated_at | TEXT | Yes | System | Last update timestamp |
 
-### Availability Status
+### 5.2 Availability Status
 
-Allowed values:
+| Value | Meaning |
+|---|---|
+| yes | Evidence confirms availability |
+| no | Evidence confirms unavailability |
+| unknown | Insufficient supporting evidence |
 
-- yes: supported by affirmative evidence
-- no: supported by negative evidence
-- unknown: insufficient evidence
+Default value: `unknown`
 
-Default: unknown
+### 5.3 Constraints
 
-### Constraints
+- `tea_house_id`: Primary Key and Foreign Key.
+- Prices must be non-negative integers.
+- When both prices are available, the minimum price must not exceed the maximum price.
+- Currency is required when price information exists.
+- Currency codes follow ISO 4217, such as KRW.
+- JSON fields must contain valid JSON structures.
 
-- tea_house_id: PRIMARY KEY and FOREIGN KEY
-- price_min and price_max must be non-negative.
-- price_min must not exceed price_max when both exist.
-- Currency is required when a price is available.
-- Currency should use ISO 4217 codes, such as KRW.
-- JSON fields must contain valid JSON when provided.
+### 5.4 Missing Value Management
 
-### Missing Value Policy
+- Unavailable opening hours, menus, and prices: NULL.
+- Unverified availability: unknown.
+- Missing information must not be interpreted as no.
+- Missing prices must not be represented as zero.
 
-- Missing opening hours, menu, or prices: NULL
-- Unverified availability: unknown
-- Absence of information must not be interpreted as no.
+### 5.5 Enrichment Principles
+
+- Add information with identifiable sources.
+- Review LLM-extracted values together with their original evidence and entity matching results.
+- Manage price information based on confirmed menu or service prices.
+- Do not infer English-language support from the existence of an English establishment name.
+- Conflicting information or insufficient evidence requires further review.
 
 ## 6. Table: collection_logs
 
-Stores successful place discovery events
-and collection metadata.
+Stores establishment discovery and data collection history.
 
-| Field | Type | Required | Source | Description |
+### 6.1 Field Definitions
+
+| Field Name | Type | Required | Source | Description |
 |---|---|---|---|---|
-| collection_id | INTEGER | Yes | System | Primary key |
-| source_record_id | INTEGER | Yes | System | Foreign key |
-| search_keyword | TEXT | Yes | System | Search keyword |
-| search_region | TEXT | Yes | System | Target search region |
+| collection_id | INTEGER | Yes | System | Collection log primary key |
+| source_record_id | INTEGER | Yes | System | Source record foreign key |
+| search_keyword | TEXT | Yes | System | Search keyword or screening criterion |
+| search_region | TEXT | Yes | System | Target collection region |
 | collected_at | TEXT | Yes | System | Collection timestamp |
-| collection_method | TEXT | Yes | System | Collection method |
-| run_id | TEXT | Yes | System | Collection run identifier |
+| collection_method | TEXT | Yes | System | Data collection method |
+| run_id | TEXT | Yes | System | Collection execution identifier |
 
-### Constraints
+### 6.2 Collection Methods
 
-- collection_id: PRIMARY KEY
-- source_record_id: FOREIGN KEY
-- All metadata fields must be provided.
+The current pipeline uses the following categories of data collection methods.
 
-### Collection Method
+| Method | Description |
+|---|---|
+| Official API | Data retrieval through official REST APIs |
+| Public Dataset Import | Importing public CSV or structured data files |
+| Browser Automation | Browser-based data collection experiments |
+| Web Search | Discovering additional information through web search |
+| LLM-assisted Extraction | Structuring web information and extracting attributes |
+| Manual | Manual collection and review |
 
-Allowed values:
+The table represents conceptual collection methods. Actual permitted `collection_method` codes follow the SQL schema and database loading module definitions.
 
-- api
-- browser_automation
-- manual
+### 6.3 Constraints
 
-Failed searches and searches returning no results
-are recorded separately in execution logs.
+- `collection_id`: Primary Key.
+- `source_record_id`: Foreign Key.
+- All collection metadata fields are required.
+- Search keywords, regions, and execution identifiers must not be empty.
+
+### 6.4 Management Principles
+
+- Repeated collections are maintained as collection history.
+- Repeated discovery must not automatically create duplicate canonical establishments.
+- Failed collection attempts and empty search results are managed through separate execution logs.
+- File-based imports should preserve traceability to the dataset and screening criteria.
 
 ## 7. Table: detail_evidence
 
-Stores evidence supporting supplementary information.
+Stores supporting evidence for basic establishment information and detailed attributes.
 
-| Field | Type | Required | Source | Description |
+### 7.1 Field Definitions
+
+| Field Name | Type | Required | Source | Description |
 |---|---|---|---|---|
-| evidence_id | INTEGER | Yes | System | Primary key |
-| tea_house_id | INTEGER | Yes | System | Foreign key |
-| field_name | TEXT | Yes | System | Supported field |
-| observed_value | TEXT | Yes | Provider / Enrichment | Observed value |
+| evidence_id | INTEGER | Yes | System | Evidence record primary key |
+| tea_house_id | INTEGER | Yes | System | Canonical establishment foreign key |
+| source_record_id | INTEGER | No | System | Related source record foreign key |
+| field_name | TEXT | Yes | System | Database attribute supported by the evidence |
+| observed_value | TEXT | Yes | Provider / Enrichment | Value observed in the supporting evidence |
 | source_type | TEXT | Yes | System | Evidence source type |
-| source_url | TEXT | Conditional | Provider / Enrichment | Evidence URL |
-| quote | TEXT | No | Provider / Enrichment | Permitted evidence excerpt |
-| checked_at | TEXT | Yes | System | Verification timestamp |
+| source_url | TEXT | Conditional | Provider / Enrichment | Supporting evidence URL |
+| quote | TEXT | No | Provider / Enrichment | Evidence excerpt permitted for storage |
+| reference_note | TEXT | Conditional | System / Enrichment | Additional source details or traceable confirmation notes |
+| checked_at | TEXT | Yes | System | Evidence verification timestamp |
 
-### Evidence Source Types
+### 7.2 Evidence Source Classification
 
-- google_maps
-- kakao_map
-- official_website
-- official_social_media
-- third_party_website
-- direct_confirmation
+| Source Type | Description |
+|---|---|
+| Public Dataset | Public institutions and open datasets |
+| Tourism Dataset | Tourism datasets and tourism APIs |
+| Official Website | Official establishment website |
+| Official Social Media | Official establishment social media |
+| Third-party Website | External information websites |
+| Map Provider | Map service information permitted for use |
+| Direct Confirmation | Directly confirmed information |
 
-### Constraints
+Actual permitted `source_type` codes follow the SQL schema and database loading module definitions.
 
-- evidence_id: PRIMARY KEY
-- tea_house_id: FOREIGN KEY
-- field_name must refer to a supported database field.
-- Online evidence must include a source URL.
-- Non-URL evidence requires a separate traceable record.
+### 7.3 Constraints
 
-### Missing Value Policy
+- `evidence_id`: Primary Key.
+- `tea_house_id`: Foreign Key.
+- `source_record_id`: Optional Foreign Key.
+- `field_name` must reference a supported database attribute.
+- `observed_value` must not be empty.
+- Online evidence requires a source URL.
+- Evidence without a URL, such as direct confirmation, requires traceable confirmation notes.
 
-- Unavailable permitted excerpt: NULL
-- Untraceable evidence must not support a verified claim.
+### 7.4 Missing Value Management
 
-## 8. General Data Quality Rules
+- No associated source record: NULL.
+- No evidence excerpt permitted for storage: NULL.
+- Information without traceable provenance must not be treated as verified evidence.
 
-- Do not impute missing factual information.
-- Do not convert unknown values into negative values.
-- Preserve provider-specific ratings and identifiers.
-- Normalize data without losing source traceability.
-- Store only data permitted by the provider's policies.
-- Keep ambiguous records separate until reviewed.
+### 7.5 Evidence and LLM-extracted Information
 
-## 9. Future Extension
+Web pages discovered through Tavily are recorded as the original information sources.
 
-The following tables are reserved for future development:
+Values extracted through Gemini should be linked to the corresponding information observed in the original evidence.
 
-- evaluations
-- evaluation_evidence
+LLM-generated inferences must be distinguished from verified facts. The extraction model itself is not treated as an original source of factual information.
 
-AI agent evaluations will be managed separately
-from factual place information.
+## 8. Common Data Quality Principles
+
+- Do not fabricate or arbitrarily replace missing factual information.
+- Do not convert unknown into no.
+- Preserve provider-specific identifiers, ratings, and review counts.
+- Maintain data provenance during normalization.
+- Store only data permitted under applicable usage conditions.
+- Avoid automatic merging when establishment identity is ambiguous.
+- Review general cafés and potentially irrelevant establishments separately.
+- Consider supporting evidence and freshness during enrichment.
+- Distinguish collected information from LLM extraction results.
+- Review supporting evidence when information conflicts across sources.
+
+## 9. Future Extensions
+
+The following tables are planned for future implementation:
+
+- `evaluations`
+- `evaluation_evidence`
+
+AI agent evaluation results will be managed separately from factual establishment information.
+
+Future extensions will support user requirements, criterion-level evaluation results, evidence verification status, and personalized recommendations.
 
 ## 10. Current Limitations
 
-Field availability and storage permissions have not yet
-been verified against actual provider responses.
+- Field availability and information accuracy vary across data providers.
+- Detailed attributes and English-language support information are not available for every establishment.
+- Enrichment may reveal conflicting or ambiguous information.
+- Some English establishment names and detailed categories require further verification.
+- Entity resolution criteria require further real-world validation.
+- Data freshness management and periodic updates require continued improvement.
+- Consistency between the SQL schema and data dictionary must be maintained as data sources and collection methods evolve.
 
-The schema may be revised after collection tests.
+## 11. Related Documentation
 
-## 11. Related Documents
-
-- [Schema Design](./schema.md)
-- [Data Policy](./data_policy.md)
+- [Data Pipeline README](../README.md)
+- [Database Schema Design](./schema.md)
+- [Data Management Policy](./data_policy.md)
 - [SQL Schema](./schema.sql)
