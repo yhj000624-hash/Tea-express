@@ -2,10 +2,10 @@
 
 **English** | [한국어](./data_dictionary.ko.md)
 
-- Version: 0.2.0
-- Initial creation date: 2026-12-25
-- Last updated: 2026-12-29
-- Status: Implemented / In Development
+- Version: 0.3.0
+- Created: 2026-12-25
+- Last updated: 2027-01-02
+- Status: Implementation and improvement in progress
 - Database: SQLite
 
 ## 1. Overview
@@ -224,9 +224,9 @@ Stores detailed establishment attributes, visitor facilities, and international 
 | opening_hours | JSON (TEXT) | No | Provider / Enrichment | Opening hours by day |
 | closed_days | JSON (TEXT) | No | Provider / Enrichment | Regular closing days |
 | menu | JSON (TEXT) | No | Provider / Enrichment | Verified menu information |
-| price_min | INTEGER | No | Provider / Enrichment | Minimum observed price |
-| price_max | INTEGER | No | Provider / Enrichment | Maximum observed price |
-| currency | TEXT | Conditional | Provider / Enrichment | Currency code |
+| price_min | INTEGER | No | Provider / Enrichment | Confirmed minimum price (KRW in the recommendation database) |
+| price_max | INTEGER | No | Provider / Enrichment | Confirmed maximum price (KRW in the recommendation database) |
+| currency | TEXT | Conditional | Provider / Enrichment | Currency code (legacy databases only) |
 | reservation_available | TEXT | Yes | Provider / Enrichment | Reservation availability |
 | parking_available | TEXT | Yes | Provider / Enrichment | Parking availability |
 | english_menu | TEXT | Yes | Provider / Enrichment | English menu availability |
@@ -247,11 +247,12 @@ Default value: `unknown`
 
 ### 5.3 Constraints
 
-- `tea_house_id`: Primary Key and Foreign Key.
+- `tea_house_id`: Primary Key and Foreign Key
 - Prices must be non-negative integers.
-- When both prices are available, the minimum price must not exceed the maximum price.
-- Currency is required when price information exists.
-- Currency codes follow ISO 4217, such as KRW.
+- When both minimum and maximum prices are available, the minimum price must not exceed the maximum price.
+- Currency is required when price information exists in legacy databases.
+- Currency codes in legacy databases follow ISO 4217 (e.g. KRW).
+- Prices in the recommendation database are standardized to KRW without a separate currency column.
 - JSON fields must contain valid JSON structures.
 
 ### 5.4 Missing Value Management
@@ -268,6 +269,36 @@ Default value: `unknown`
 - Manage price information based on confirmed menu or service prices.
 - Do not infer English-language support from the existence of an English establishment name.
 - Conflicting information or insufficient evidence requires further review.
+
+### 5.6 Recommendation Database Price Normalization Policy
+
+As of 2027-01-02, all canonical prices in the recommendation database (`tea_express_recommendation_v1.db`) are standardized to Korean won (KRW). Accordingly, the separate `currency` column has been removed from the menu, venue details, and experience programme tables.
+
+#### Price Storage Structure
+
+| Table | Price fields | Data type | Unit |
+|---|---|---|---|
+| `tea_house_details` | `price_min`, `price_max` | INTEGER | KRW |
+| `tea_menu_items` | `price` | INTEGER | KRW |
+| `tea_experience_programs` | `price` | INTEGER | KRW |
+
+#### Data Management Principles
+
+- Unconfirmed prices remain NULL.
+- Zero is stored only when explicit evidence confirms that an item or service is free.
+- Foreign-currency prices are not arbitrarily converted or loaded as KRW prices.
+- Currency information contained in raw observations and evidence JSON is preserved.
+- Existing currency field states and associated evidence are retained for historical traceability. New standalone currency field states are not generated.
+- Historical price observations are not promoted to canonical prices without verification.
+- Admission fees, tea menu prices, and experience programme prices are managed as distinct pricing scopes.
+
+#### Legacy Database Compatibility
+
+- Currency fields and associated constraints in the legacy `schema.sql` and legacy databases remain unchanged.
+- The KRW-only price schema is applied when generating new recommendation snapshots.
+- Data quality profiling tools account for schema differences between legacy and recommendation databases.
+- The legacy Tavily enrichment pipeline rejects recommendation snapshots.
+- Recommendation-specific data enrichment is handled through `tavily_recommendation_pilot.py`.
 
 ## 6. Table: collection_logs
 

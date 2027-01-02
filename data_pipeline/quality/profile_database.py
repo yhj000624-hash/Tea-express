@@ -735,7 +735,13 @@ def profile_details(connection, tables):
 
     for field in DETAIL_FIELDS:
         if field not in columns:
-            print(f"{field:<30} Column not found")
+            if field == "currency":
+                print(
+                    f"{field:<30} Not applicable "
+                    "(KRW-only recommendation schema)"
+                )
+            else:
+                print(f"{field:<30} Column not found")
             continue
 
         stats = profile_column(

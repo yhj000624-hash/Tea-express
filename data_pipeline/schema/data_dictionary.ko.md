@@ -2,9 +2,9 @@
 
 [English](./data_dictionary.md) | **한국어**
 
-- 버전: 0.2.0
+- 버전: 0.3.0
 - 최초 작성일: 2026-12-25
-- 최종 수정일: 2026-12-29
+- 최종 수정일: 2027-01-02
 - 상태: 구현 및 개선 진행 중
 - 데이터베이스: SQLite
 
@@ -224,9 +224,9 @@ NULL, unknown, no 및 0은 서로 다른 의미로 관리한다.
 | opening_hours | JSON (TEXT) | No | Provider / Enrichment | 요일별 영업시간 |
 | closed_days | JSON (TEXT) | No | Provider / Enrichment | 정기 휴무일 |
 | menu | JSON (TEXT) | No | Provider / Enrichment | 확인된 메뉴 정보 |
-| price_min | INTEGER | No | Provider / Enrichment | 확인된 최저 가격 |
-| price_max | INTEGER | No | Provider / Enrichment | 확인된 최고 가격 |
-| currency | TEXT | Conditional | Provider / Enrichment | 통화 단위 |
+| price_min | INTEGER | No | Provider / Enrichment | 확인된 최저 가격 (추천용 DB는 KRW 기준) |
+| price_max | INTEGER | No | Provider / Enrichment | 확인된 최고 가격 (추천용 DB는 KRW 기준) |
+| currency | TEXT | Conditional | Provider / Enrichment | 통화 단위 (기존 DB에만 적용) |
 | reservation_available | TEXT | Yes | Provider / Enrichment | 예약 가능 여부 |
 | parking_available | TEXT | Yes | Provider / Enrichment | 주차 가능 여부 |
 | english_menu | TEXT | Yes | Provider / Enrichment | 영어 메뉴판 제공 여부 |
@@ -250,8 +250,9 @@ NULL, unknown, no 및 0은 서로 다른 의미로 관리한다.
 - `tea_house_id`: Primary Key 및 Foreign Key
 - 가격은 0 이상의 정수
 - 최소 가격과 최대 가격이 모두 존재하면 최소 가격은 최대 가격 이하
-- 가격 정보가 존재하는 경우 통화 단위 필수
-- 통화는 ISO 4217 코드 사용 (예: KRW)
+- 기존 DB에서는 가격 정보가 존재하는 경우 통화 단위 필수
+- 기존 DB의 통화는 ISO 4217 코드 사용 (예: KRW)
+- 추천용 DB에서는 가격 단위를 KRW로 통일하며 별도의 currency 컬럼을 사용하지 않음
 - JSON 필드는 유효한 JSON 형식 사용
 
 ### 5.4 결측값 처리
@@ -268,6 +269,36 @@ NULL, unknown, no 및 0은 서로 다른 의미로 관리한다.
 - 가격 정보는 실제 확인된 메뉴 또는 이용 가격을 기준으로 관리한다.
 - 영어 지원 여부는 영문 매장명이 존재한다는 이유만으로 yes로 판단하지 않는다.
 - 근거가 부족하거나 정보가 서로 충돌하는 경우 추가 검토를 수행한다.
+
+### 5.6 추천용 데이터베이스 가격 정규화 정책
+
+2027-01-02부터 추천용 데이터베이스(`tea_express_recommendation_v1.db`)의 가격 저장 단위를 원화(KRW)로 통일한다. 이에 따라 메뉴, 매장 상세 정보 및 체험 프로그램 테이블에서 독립적인 `currency` 컬럼을 제거하였다.
+
+#### 가격 저장 구조
+
+| 테이블 | 가격 필드 | 자료형 | 단위 |
+|---|---|---|---|
+| `tea_house_details` | `price_min`, `price_max` | INTEGER | KRW |
+| `tea_menu_items` | `price` | INTEGER | KRW |
+| `tea_experience_programs` | `price` | INTEGER | KRW |
+
+#### 데이터 관리 원칙
+
+- 확인되지 않은 가격은 NULL로 유지한다.
+- 무료라는 명시적인 근거가 있는 경우에만 0을 저장한다.
+- 외화 가격은 원화 가격으로 임의 변환하거나 적재하지 않는다.
+- 수집 원본 및 근거 JSON에 포함된 통화 정보는 보존한다.
+- 기존 Currency Field State와 연결된 근거는 이력 보존을 위해 유지하되, 독립적인 Currency Field State를 새로 생성하지 않는다.
+- 과거에 수집된 가격은 검증 없이 확정 가격으로 등록하지 않는다.
+- 입장료, 차 메뉴 가격 및 체험 프로그램 가격은 서로 다른 가격 범위로 관리한다.
+
+#### 기존 데이터베이스와의 호환성
+
+- 기존 `schema.sql` 및 Legacy DB의 통화 필드와 관련 제약조건은 유지한다.
+- 신규 추천용 Snapshot 생성 시 KRW 전용 가격 스키마를 적용한다.
+- 데이터 품질 평가 도구는 기존 DB와 추천용 DB의 스키마 차이를 구분하여 처리한다.
+- 기존 Tavily 데이터 보강 파이프라인에서는 추천용 DB에 대한 실행을 제한한다.
+- 추천용 데이터 보강은 `tavily_recommendation_pilot.py`를 활용한다.
 
 ## 6. 테이블: collection_logs
 

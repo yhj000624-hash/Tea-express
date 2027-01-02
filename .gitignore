@@ -65,3 +65,6 @@ data_pipeline/database/*.db-shm
 data_pipeline/data/raw/*
 data_pipeline/data/processed/*
 data_pipeline/logs/*
+
+# Local database migration backups
+data_pipeline/database/backups/

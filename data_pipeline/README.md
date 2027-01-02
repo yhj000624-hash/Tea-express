@@ -221,7 +221,7 @@ The schema supports the following categories of information:
 |---|---|
 | Basic Information | Korean name, English name, address, coordinates, phone, category |
 | Business Information | Business status, opening hours, closed days |
-| Menu and Pricing | Menu, minimum price, maximum price, currency |
+| Menu and Pricing | Menu, minimum price, maximum price (KRW in the recommendation database) |
 | Convenience | Reservation, parking |
 | International Accessibility | English menu, English-speaking staff, English tea experiences, English website |
 | Provider Information | Provider ID, rating, review count, source URL |

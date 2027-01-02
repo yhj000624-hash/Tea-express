@@ -90,6 +90,27 @@ def ro(path):
 
 
 def schema_check(conn):
+    # This enrichment pipeline supports legacy databases only.
+    recommendation_tables = {
+        "recommendation_field_states",
+        "recommendation_evidence",
+    }
+
+    existing_tables = {
+        row[0]
+        for row in conn.execute(
+            "SELECT name FROM sqlite_master WHERE type = 'table'"
+        )
+    }
+
+    if recommendation_tables & existing_tables:
+        raise ValueError(
+            "Recommendation snapshots are not supported by "
+            "the legacy Tavily enrichment pipeline. "
+            "Use tavily_recommendation_pilot.py instead."
+        )
+
+    # Keep the existing required-column validation below.
     required = {
         "tea_houses": {"tea_house_id", "name_ko", "road_address", "category", *BASE_FIELDS},
         "tea_house_details": {"tea_house_id", "updated_at", *DETAIL_FIELDS},
