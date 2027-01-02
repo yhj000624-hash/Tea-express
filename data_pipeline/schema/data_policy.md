@@ -205,6 +205,58 @@ For availability fields:
 
 The absence of information must not be interpreted as `no`.
 
+### 5.1 Database Requirements and Recommendation Requirements
+
+Database storage requirements must be distinguished from recommendation requirements derived from user queries.
+
+Information necessary to identify an establishment must be available. Reservation availability, parking, prices, opening hours, and language support are treated as conditionally required information depending on the user's requirements.
+
+Even when a field satisfies a `NOT NULL` constraint, an `unknown` value does not establish that the corresponding recommendation requirement has been satisfied.
+
+### 5.2 Information Status Management
+
+Actual attribute values must be managed separately from their collection, verification, conflict resolution, freshness, and applicability statuses.
+
+| Management Category | Status Values |
+|---|---|
+| Collection Status | not_collected, not_found, collected |
+| Verification Status | unverified, verified, rejected |
+| Information Conflict Status | unchecked, no_known_conflict, conflicting, resolved |
+| Freshness Status | unchecked, current, stale |
+| Applicability Status | applicable, not_applicable, unknown |
+
+These statuses do not replace existing attribute values. Their storage structures and state transition conditions will be defined as part of the database extension design.
+
+Successful data collection must not be interpreted as successful source verification. Previously verified information may require additional review depending on its freshness or the presence of conflicting evidence.
+
+### 5.3 User Requirement-Based Information Processing
+
+- Do not assume that a mandatory recommendation requirement has been satisfied when the relevant information remains unverified.
+- Do not exclude recommendation candidates solely because optional information is missing.
+- Do not interpret the absence of search results as evidence that a service is unavailable.
+- When conflicting information is identified, preserve the existing evidence and conduct additional verification.
+- Distinguish previously confirmed information from current availability.
+- When information is insufficient, consider additional searches, user clarification, or a qualified response.
+- Define freshness assessment criteria according to the characteristics of each information type.
+
+### 5.4 Database Integration of Newly Retrieved Information
+
+New information discovered through web searches by AI agents should be stored as enrichment candidates after examining its provenance and potential conflicts with existing information.
+
+The verification process should consider:
+
+- Consistency with the original source content
+- Establishment and branch identity
+- Information relevance
+- Information freshness
+- Applicable data storage permissions
+
+Only information that satisfies the established verification policies should be incorporated into canonical establishment records and detailed attributes.
+
+Unverified information must not automatically overwrite previously confirmed database values.
+
+The proposed status management and integration mechanisms are part of the planned database extension and should be distinguished from currently implemented functionality.
+
 ## 6. Data Normalization Policy
 
 Original source values must be preserved where storage is permitted.
